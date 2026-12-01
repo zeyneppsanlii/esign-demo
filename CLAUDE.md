@@ -35,15 +35,15 @@ This project is NOT a legally valid qualified electronic signature. Under Turkis
 
 ## Working style
 - Make a plan first; do not write code without my approval.
-- Do one step at a time. When it is done, run the tests, commit and stop.
+- Do one step at a time. When it is done, run the tests and stop. NEVER run git commit, git push or any git write command. I will commit myself. Tell me when a step is ready to commit and suggest a short English commit message.
 - Keep answers short. After each step give at most a 5-line summary and do not repeat the same explanation.
 - Keep command and test output short (e.g. jest --silent). Do not print long logs as they are.
 - Write research notes to docs/notes.md. In later steps, read the notes instead of researching the same topic again.
-- Work in small steps: test first (red), then code (green), then commit.
+- Work in small steps: test first (red), then code (green).
 - At each step explain "what we did and why" in one or two sentences. I want to learn the mechanism (PAdES, CMS, ByteRange, RFC 3161) so I can explain it in an interview.
 - Do not make things up. If unsure, say so and check the source.
 - Verification: validate the produced PDF independently with a tool outside our own code (pdfsig or openssl). Do not rely only on our own code saying "valid".
-- Commit messages are in English, small and meaningful.
+- Suggested commit messages are in English, small and meaningful. Do not add Co-Authored-By lines.
 
 ## README requirements
 - Write the README in English.
@@ -51,10 +51,3 @@ This project is NOT a legally valid qualified electronic signature. Under Turkis
 
 ## Commands
 Add here as they are created: build, test, lint, CLI (sign, verify).
-
-Node 24 (`nvm use`).
-
-- `npm test` (Jest, silent)
-- `npm run typecheck`
-- `npm run lint` / `npm run format`
-- `npm run build`
