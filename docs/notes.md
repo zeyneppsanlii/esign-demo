@@ -90,3 +90,10 @@ Response checks: HTTP status, content type, size cap, timeout; PKIStatus 0 or 1;
 - https://www.etsi.org/deliver/etsi_en/319100_319199/31914201/01.02.01_60/en_31914201v010201p.pdf
 - https://www.rfc-editor.org/rfc/rfc3161
 - https://freetsa.org/index_en.php, https://freetsa.org/freetsa.html
+
+## Step 0 (done)
+
+- Node 24 via nvm (`.nvmrc`); the global nvm default is still 20, so run `nvm use` first.
+- `npm audit` (2026-12-01): 18 moderate, all dev-only, from `glob` under jest 30.5. `npm audit --omit=dev`: 0. Not forced (it would downgrade jest to 30.4.2). Report in README (step 6).
+- npm reports unapproved install scripts for @swc/core and @parcel/watcher; they were not approved and tests run fine.
+- ESLint has no extra Node globals config; add `globals` only if a .js file needs them.
