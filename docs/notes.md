@@ -104,3 +104,9 @@ Response checks: HTTP status, content type, size cap, timeout; PKIStatus 0 or 1;
 - Passphrase env var: `KEY_PASSPHRASE` (min 12 chars). Replaces earlier P12 mentions above (signer-p12 is not used).
 - node-forge and pdf-lib are devDependencies: only the scripts use them. Step 2 signs with `node:crypto` / pkijs.
 - Scripts run with Node's built-in type stripping (needs Node >=22.18): `npm run gen:cert`, `npm run gen:sample`.
+
+## Commit standard
+
+- Conventional Commits, enforced locally by husky `.husky/commit-msg` + commitlint (`@commitlint/config-conventional`). Tests: `tests/commit-message.test.ts`.
+- Activate once per clone: `npm run prepare` (sets git `core.hooksPath`; also runs on `npm install`). commitlint 21 needs Node >=22.12, so `nvm use` before committing.
+- Local only: `git commit --no-verify` bypasses it (no CI check). Commits made before this are not conventional.

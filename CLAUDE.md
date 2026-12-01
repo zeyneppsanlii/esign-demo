@@ -43,7 +43,7 @@ This project is NOT a legally valid qualified electronic signature. Under Turkis
 - At each step explain "what we did and why" in one or two sentences. I want to learn the mechanism (PAdES, CMS, ByteRange, RFC 3161) so I can explain it in an interview.
 - Do not make things up. If unsure, say so and check the source.
 - Verification: validate the produced PDF independently with a tool outside our own code (pdfsig or openssl). Do not rely only on our own code saying "valid".
-- Suggested commit messages are in English, small and meaningful. Do not add Co-Authored-By lines.
+- Suggested commit messages are in English, small and meaningful, and follow Conventional Commits (`type(scope): subject`; enforced by a commit-msg hook with commitlint). Do not add Co-Authored-By lines.
 
 ## README requirements
 - Write the README in English.
