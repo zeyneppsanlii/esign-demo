@@ -17,3 +17,6 @@ certs/
 .env
 .env.*
 !.env.example
+
+# Generated sample files
+samples/

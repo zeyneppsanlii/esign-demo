@@ -97,3 +97,10 @@ Response checks: HTTP status, content type, size cap, timeout; PKIStatus 0 or 1;
 - `npm audit` (2026-12-01): 18 moderate, all dev-only, from `glob` under jest 30.5. `npm audit --omit=dev`: 0. Not forced (it would downgrade jest to 30.4.2). Report in README (step 6).
 - npm reports unapproved install scripts for @swc/core and @parcel/watcher; they were not approved and tests run fine.
 - ESLint has no extra Node globals config; add `globals` only if a .js file needs them.
+
+## Step 1 (done): test identity
+
+- **No P12** (user decision): forge writes the P12 MAC with SHA-1, which breaks the no-SHA-1 rule. We store `certs/key.pem` (PKCS#8, AES-256-CBC, PBKDF2-HMAC-SHA256; checked with `openssl asn1parse`) and `certs/cert.pem` (self-signed, RSA 3072, sha256WithRSA).
+- Passphrase env var: `KEY_PASSPHRASE` (min 12 chars). Replaces earlier P12 mentions above (signer-p12 is not used).
+- node-forge and pdf-lib are devDependencies: only the scripts use them. Step 2 signs with `node:crypto` / pkijs.
+- Scripts run with Node's built-in type stripping (needs Node >=22.18): `npm run gen:cert`, `npm run gen:sample`.
