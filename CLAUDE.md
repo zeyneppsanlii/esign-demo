@@ -1,0 +1,60 @@
+# E-Signature Mini Project (PAdES + RFC 3161)
+
+## Purpose
+A small educational project in Node.js and TypeScript that signs a PDF with a PAdES signature, adds an RFC 3161 timestamp, and verifies the signature. It will be shown on GitHub to a hiring team.
+This project is NOT a legally valid qualified electronic signature. Under Turkish Law No. 5070, a qualified e-signature requires a certificate issued by an authorized ESHS (certificate service provider). State this clearly in the README.
+
+## Scope (keep the boundary)
+- In scope: test certificate generation, PDF signing (PAdES-B-B), timestamp (PAdES-B-T), signature verification, CLI, tests, README.
+- Out of scope: UI, database, real identities or certificates, KEP, PKCS#11, USB tokens.
+- Last, only if time remains, optional: a small Express endpoint (with upload size limit and validation).
+- Ask me before adding any new feature.
+
+## Tech
+- Node.js 20+, TypeScript (strict), ESM.
+- Signing: @signpdf/* packages and node-forge. Verify current versions and APIs from official docs; do not write from memory.
+- Tests: Jest. Lint and format: ESLint, Prettier.
+
+## Architecture
+- Signing, timestamping and verification are separate modules. They must not call each other directly; shared types live in a separate file. Adding a trust chain, B-LT or a workflow later must be easy.
+- The CLI is a thin layer; business logic stays in the modules.
+
+## Expected verification result
+- Because we use a self-signed certificate, a "certificate not trusted" warning in PDF readers and pdfsig is NORMAL. Do not treat it as a bug and do not try to fix it.
+- What actually matters: the document is unchanged since signing (digest matches), the signature is mathematically valid, and the timestamp is valid.
+
+## Security rules (non-negotiable)
+- Private keys and certificate files (.pem, .p12, .key, .pfx) are never committed. Add them to .gitignore before the first commit. The repo contains only the script that generates keys.
+- Never log keys or passwords, and never put them in error messages. Read passwords from environment variables. The repo has a .env.example, never a .env.
+- No real personal data, no real national ID numbers, no real certificates. Test PDFs contain fake content.
+- Input validation: detect a PDF by the "%PDF-" header, not the file extension; enforce a size limit; prevent path traversal in file paths.
+- Timestamp: validate the TSA response (messageImprint matches SHA-256, nonce, status code). Use an HTTPS endpoint if possible. Add timeouts and error handling. Never trust the TSA response blindly.
+- Hash algorithm is SHA-256 or stronger. No SHA-1.
+- Use node:crypto for randomness, never Math.random.
+- Run npm audit and write the result in the README.
+
+## Working style
+- Make a plan first; do not write code without my approval.
+- Do one step at a time. When it is done, run the tests, commit and stop.
+- Keep answers short. After each step give at most a 5-line summary and do not repeat the same explanation.
+- Keep command and test output short (e.g. jest --silent). Do not print long logs as they are.
+- Write research notes to docs/notes.md. In later steps, read the notes instead of researching the same topic again.
+- Work in small steps: test first (red), then code (green), then commit.
+- At each step explain "what we did and why" in one or two sentences. I want to learn the mechanism (PAdES, CMS, ByteRange, RFC 3161) so I can explain it in an interview.
+- Do not make things up. If unsure, say so and check the source.
+- Verification: validate the produced PDF independently with a tool outside our own code (pdfsig or openssl). Do not rely only on our own code saying "valid".
+- Commit messages are in English, small and meaningful.
+
+## README requirements
+- Write the README in English.
+- Contents: how to run, short architecture overview, security measures taken, limitations (self-signed certificate, not a qualified e-signature, public TSA), known gaps.
+
+## Commands
+Add here as they are created: build, test, lint, CLI (sign, verify).
+
+Node 24 (`nvm use`).
+
+- `npm test` (Jest, silent)
+- `npm run typecheck`
+- `npm run lint` / `npm run format`
+- `npm run build`

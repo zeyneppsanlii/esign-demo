@@ -1,0 +1,92 @@
+# Research notes (2026-12-01)
+
+Read this before researching again. Findings come from npm metadata and published source unless marked **unverified**. Nothing here has been executed yet.
+
+## Versions
+
+| Package | Latest | Note |
+|---|---|---|
+| @signpdf/{signpdf,signer-p12,placeholder-plain,placeholder-pdf-lib,utils} | 4.1.0 | **4.x requires Node >=22**. 3.4.0 declares >=12 |
+| node-forge | 1.4.4 | signer-p12 peer: ^1.3.3 |
+| @types/node-forge | 1.3.14 | |
+| pkijs / asn1js | 4.0.1 / 4.1.0 | Node ^20.19 or >=22.12 |
+| pdf-lib | 1.17.1 | last release 2022 |
+| typescript | 7.0.2 | **Do not use**: typescript-eslint 8.74 needs <6.1, ts-jest 29.4 needs <7. Use 6.0.3 |
+| jest / @swc/jest / ts-jest | 30.5.2 / 0.2.39 / 29.4.15 | |
+| eslint / typescript-eslint / prettier | 10.16.0 / 8.74.0 / 3.10.1 | |
+| commander | 15.1.0 | Node >=22.12 (`node:util` parseArgs is enough) |
+| express / multer | 5.3.0 / 2.5.0 | optional step only |
+
+npm bulk advisory query for node-forge, pdf-lib, @signpdf/signpdf, pkijs: no advisories (re-run `npm audit` after install).
+
+Local machine: Node 20.19.6 (nvm), OpenSSL 3.6.0, Homebrew present, **pdfsig not installed** (`brew install poppler`).
+
+## @signpdf API
+
+- `await signpdf.sign(pdfBuffer, signer, signingTime?)`. `Signer` (from @signpdf/utils) is an abstract class: `sign(contentWithoutContents: Buffer): Promise<Buffer>` returns DER CMS. **A custom Signer is the extension point.**
+- `sign()` fills /ByteRange, removes the `<...>` of /Contents, calls the signer, throws `Signature exceeds placeholder length` if `raw.length*2 > hexChars`, pads with zeros.
+- `plainAddPlaceholder({pdfBuffer, reason, contactInfo, name, location, signingTime, signatureLength, subFilter, widgetRect, appName})`: appends an incremental update. Needs a classic xref table (pdf-lib: `save({ useObjectStreams: false })`).
+- `signatureLength` means different things: placeholder-plain = capacity in **bytes** (2x hex chars); placeholder-pdf-lib = number of **hex chars** (capacity is half). Default 8192.
+- Default SubFilter is `adbe.pkcs7.detached`; pass `SUBFILTER_ETSI_CADES_DETACHED`.
+- `extractSignature(pdf, n)` returns `{ByteRange, signature, signedData}`; its own comment calls it basic. Verification must also check that ByteRange covers the whole file except /Contents.
+
+## Why signer-p12 / node-forge are not enough
+
+1. `P12Signer` adds the CMS `signingTime` attribute (**forbidden** in PAdES baseline) and no signing-certificate(-v2) attribute (**required**). So it cannot produce PAdES-B-B, even with the ETSI SubFilter.
+2. forge `_attributeToAsn1` only encodes contentType, messageDigest, signingTime. Other attributes get no value.
+3. forge `_signerToAsn1` writes unsigned attributes with `attrsAsn1.values.push` (property is `value`), so unsigned attributes look broken.
+4. forge has no PKCS#7 verification ("not yet implemented") and no ECDSA.
+5. signer-p12 reads only `pkcs8ShroudedKeyBag` (the P12 key must be encrypted).
+
+Proposed: own `Signer` that builds CMS with pkijs + asn1js; node-forge only for test cert/P12 generation. **Needs user approval.**
+
+## PAdES baseline (ETSI EN 319 142-1 V1.2.1, baseline requirements table in clause 6 and its notes)
+
+- SubFilter `ETSI.CAdES.detached`. /Contents is a DER SignedData.
+- Signed attributes: content-type (= id-data), message-digest, ESS signing-certificate or -v2 (v2 preferred) are mandatory.
+- CMS signing-time **shall not be present**; claimed time goes in the dictionary /M.
+- Reason not allowed together with commitment-type-indication.
+- ByteRange covers the entire file except the /Contents value.
+- B-T = B-B + trusted time: `signature-time-stamp` unsigned attribute (DER) or a document timestamp. We use the attribute.
+- Note q: reserve placeholder space if the timestamp will be added later.
+- **Unverified:** signing-certificate-v2 OID 1.2.840.113549.1.9.16.2.47 and ASN.1 (RFC 5035). Check in step 2.
+
+## RFC 3161 and B-T
+
+Flow:
+1. Build the CMS signature (B-B).
+2. `imprint = SHA-256(SignerInfo.signature value)`: the signature octets only, not the PDF, not the signed attributes (Appendix A).
+3. TimeStampReq `{version 1, messageImprint, nonce (crypto.randomBytes(8), positive INTEGER), certReq TRUE}`.
+4. POST DER, `Content-Type: application/timestamp-query`; reply `application/timestamp-reply`.
+5. Validate (below).
+6. Add TimeStampToken (a ContentInfo) as unsigned attribute `1.2.840.113549.1.9.16.2.14`. The signature stays valid because unsigned attributes are not signed.
+7. Re-encode and hand to signpdf. Timestamping happens inside the signing step, because /Contents is written once.
+
+Module separation: signing module accepts an optional injected `(signatureValue) => Promise<tokenDer>` type from the shared types file.
+
+Response checks: HTTP status, content type, size cap, timeout; PKIStatus 0 or 1; token present; eContentType `1.2.840.113549.1.9.16.1.4`; TSTInfo hash algorithm and imprint equal ours; nonce equal; token signature valid; TSA cert has critical, sole EKU `1.3.6.1.5.5.7.3.8`; signing-certificate attribute matches TSA cert; chain to a pinned TSA CA; genTime within signer cert validity.
+
+### Placeholder size
+
+/Contents is fixed-width hex reserved **before** hashing. ByteRange offsets cover everything around it, so it cannot grow afterwards without changing signed bytes. B-T adds the whole token (its own SignedData plus TSA certificates because certReq=TRUE) inside the same CMS. Estimate (**unverified, measure in step 4**): B-B about 2 KB, token 4-7 KB, so the 8192-byte default is tight. Reserve 32768 bytes and fail loudly on overflow. Cost: about 64 KB of file size.
+
+## TSA: FreeTSA
+
+- `https://freetsa.org/tsr`, max 1 request/s per IP, best effort, no SLA.
+- CA: https://freetsa.org/files/cacert.pem, TSA cert: https://freetsa.org/files/tsa.crt. TSA cert changed March 2026 to **ECDSA P-384**.
+- DigiCert/Sectigo endpoints found are plain HTTP.
+- **Unverified:** live behaviour (no request sent yet).
+- Tests must not depend on the network: use a local test TSA via `openssl ts -reply`.
+
+## Independent verification
+
+- `pdfsig out.pdf` (untrusted certificate warning is expected).
+- `openssl cms -verify -cades -binary -inform DER -in sig.der -content signed.bin -noverify` (**unverified** command).
+- `openssl ts -verify -token_in -in token.der -data sigvalue.bin -CAfile cacert.pem` (**unverified** command).
+
+## Sources
+
+- https://github.com/vbuch/node-signpdf (read as published packages via unpkg.com)
+- https://www.etsi.org/deliver/etsi_en/319100_319199/31914201/01.02.01_60/en_31914201v010201p.pdf
+- https://www.rfc-editor.org/rfc/rfc3161
+- https://freetsa.org/index_en.php, https://freetsa.org/freetsa.html

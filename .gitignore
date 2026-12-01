@@ -1,0 +1,19 @@
+node_modules/
+dist/
+coverage/
+.DS_Store
+
+# Secrets: private keys and certificates are never committed
+*.pem
+*.p12
+*.pfx
+*.key
+*.crt
+*.cer
+*.der
+certs/
+
+# Environment (only the example is committed)
+.env
+.env.*
+!.env.example
