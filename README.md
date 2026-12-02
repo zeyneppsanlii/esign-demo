@@ -1,0 +1,197 @@
+# esign-demo
+
+A small, educational Node.js and TypeScript project that signs a PDF with a **PAdES** signature, adds an **RFC 3161 timestamp**, and verifies both. It exists to show how the pieces fit together (CMS envelope, `/ByteRange`, signed attributes, timestamp tokens), not to be used for real documents.
+
+> **This is NOT a legally valid qualified electronic signature.**
+> Under Turkish Law No. 5070, a qualified electronic signature requires a certificate issued by an authorized ESHS (certificate service provider). This project signs with a self-signed test certificate that it generates itself, so PDF readers and tools will say the certificate is not trusted. That warning is expected. Do not use this project for real contracts or real identities.
+
+## What it does
+
+| Level     | Meaning                                            | How to get it                          |
+| --------- | -------------------------------------------------- | -------------------------------------- |
+| PAdES-B-B | The PDF carries a signature                        | `sign` without TSA options             |
+| PAdES-B-T | B-B plus a trusted time from a timestamp authority | `sign` with `--tsa-url` and `--tsa-ca` |
+
+Verification checks that the document is unchanged since signing (digest matches), that the signature is mathematically valid, and, when a trusted CA is given, that the timestamp is valid.
+
+```
+sign:    PDF -> reserve signature space -> bytes covered by /ByteRange
+             -> CMS signature (private key) -> [timestamp from TSA] -> signed PDF
+verify:  signed PDF -> extract /ByteRange and CMS -> digest, signature, certificate
+             binding -> [validate timestamp token against a trusted CA] -> report
+```
+
+## Requirements
+
+- Node.js 22.18 or newer. The repository pins Node 24 in `.nvmrc`: run `nvm use` in the project folder (a new terminal window does not pick it up by itself).
+- `openssl` (optional): used by the test suite for independent checks, and for the manual commands below.
+- `pdfsig` from poppler (optional): `brew install poppler`.
+
+Developed and tested on macOS. Other systems are untested.
+
+## Quick start
+
+```bash
+nvm use && npm install
+```
+
+Create the test key, a sample PDF with fake content, and your `.env`:
+
+```bash
+cp .env.example .env
+```
+
+Open `.env` and set `KEY_PASSPHRASE` to a passphrase of your choice (12 or more characters). The passphrase is only ever read from this environment variable, never from a command-line option. `.env` is ignored by git.
+
+```bash
+npm run gen:cert && npm run gen:sample
+```
+
+This writes `certs/key.pem` (RSA 3072, encrypted with AES-256), `certs/cert.pem` (self-signed, SHA-256, valid for one year) and `samples/sample.pdf`. All three are ignored by git.
+
+## Usage
+
+All paths must stay inside the folder you run the commands from.
+
+Sign (PAdES-B-B) and verify:
+
+```bash
+npm run sign -- --in samples/sample.pdf --out samples/signed.pdf --key certs/key.pem --cert certs/cert.pem
+```
+
+```bash
+npm run verify -- --in samples/signed.pdf
+```
+
+Expected verification output (the self-signed line is normal):
+
+```
+File:        samples/signed.pdf
+Signature:   VALID
+  document unchanged ................... yes
+  signature is valid ................... yes
+  covers the whole file ................ yes
+  certificate is bound ................. yes
+  algorithms accepted (SHA-256, RSA) ... yes
+Signer:      CN=TEST Signer - NOT A QUALIFIED CERTIFICATE, O=esign-demo (fake)
+Certificate: self-signed, not trusted (expected for a test certificate)
+Timestamp:   none
+Result:      OK
+```
+
+Exit codes: `0` ok, `1` verification failed (changed document, bad signature or invalid timestamp), `2` error or wrong usage. An existing output file is never overwritten.
+
+### Adding a timestamp (PAdES-B-T)
+
+The timestamp needs a trusted CA certificate, which you download yourself and keep out of git. For the free public service [FreeTSA](https://freetsa.org):
+
+```bash
+curl -fsS -o certs/freetsa-ca.pem https://freetsa.org/files/cacert.pem
+```
+
+```bash
+shasum -a 256 certs/freetsa-ca.pem
+```
+
+On 2026-12-02 the checksum was `2151b61137ffa86bf664691ba67e7da0b19f98c758e3d228d5d8ebf27e044438`, the value shown on freetsa.org. Compare it with the page yourself; the page is the only source for it.
+
+```bash
+npm run sign -- --in samples/sample.pdf --out samples/signed-bt.pdf --key certs/key.pem --cert certs/cert.pem --tsa-url https://freetsa.org/tsr --tsa-ca certs/freetsa-ca.pem
+```
+
+```bash
+npm run verify -- --in samples/signed-bt.pdf --tsa-ca certs/freetsa-ca.pem
+```
+
+The timestamp line then reads `Timestamp:   VALID <time> (TSA: ...)`. Without `--tsa-ca`, verification reports `present, not checked` and still exits `0`. FreeTSA is a public, best-effort service (about one request per second per IP, no uptime promise).
+
+## How it works
+
+**Signing (PAdES).** The PDF gets an empty signature field whose `/Contents` is a 32 KiB placeholder, because the size must be fixed before hashing and a timestamp token has to fit later. `/ByteRange` lists the two parts of the file that surround `/Contents`. The signature is a detached CMS `SignedData` with `/SubFilter /ETSI.CAdES.detached`. Its signed attributes are content-type, message-digest (the SHA-256 of the `/ByteRange` bytes) and ESS signing-certificate-v2. PAdES forbids the CMS signing-time attribute, so the claimed time lives in `/M`. The private key signs the DER encoding of those attributes, not the PDF itself; the PDF is protected through the digest inside them.
+
+**Timestamp (RFC 3161).** The SHA-256 of the signature value goes into a `TimeStampReq` with a random 63-bit nonce. The server's `TimeStampToken` is validated (status, imprint, nonce, token signature, TSA certificate usage, chain to the pinned CA, `genTime`) and then stored as an unsigned attribute, so the signature itself stays valid.
+
+**Verification.** The same steps in reverse: re-read `/ByteRange`, recompute the digest, check the RSA signature over the signed attributes, and check that the certificate hash matches the signing-certificate-v2 attribute.
+
+More detail and the research behind these choices are in [docs/notes.md](docs/notes.md).
+
+## Architecture
+
+```
+src/
+  signing/        PDF placeholder, CMS envelope, credentials
+  timestamp/      request, HTTP adapter, token reader and checks, provider
+  verification/   signature extractor, CMS reader, checks, report
+  cli/            thin controller: parsing, safe files, glue, text report
+  shared.*.ts     shared types, guards, constants, OIDs, hashing
+scripts/          test key, certificate and sample PDF generation
+tests/            Jest suites, plus helpers (OpenSSL-based test TSA, local TSA server)
+```
+
+- Signing, timestamp and verification are separate modules that never import each other (an ESLint rule enforces it). The CLI connects them, so adding a trust chain, B-LT or a workflow later means changing the glue, not the modules.
+- Layers: the CLI only handles input and output; business logic stays in the modules; file, network and PDF-library access sit in small adapter files.
+- Code standards, enforced by ESLint: types only in `*.types.ts` files, one parameter object for multi-argument functions, branded types for secrets and PDFs, no `any`, no type assertions, no `try/catch` in business logic, no magic numbers, no comments.
+- Libraries: `@signpdf/signpdf` and `@signpdf/placeholder-pdf-lib` (placeholder and `/ByteRange` handling), `pkijs` and `asn1js` (CMS and RFC 3161 structures), `pdf-lib`, `node:crypto` (hashing, signing, randomness). `node-forge` is used only to generate the test certificate. The ready-made `@signpdf/signer-p12` is not used because its output does not meet PAdES baseline rules (it adds `signing-time` and lacks signing-certificate-v2).
+
+## Security measures
+
+| Rule                           | How it is applied                                                                                                                                                                       |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No keys or certificates in git | `.gitignore` covers `*.pem`, `*.key`, `*.p12`, `*.pfx`, `*.crt`, `certs/`, `.env`; a test checks the git index                                                                          |
+| No secrets in output           | The passphrase is read from `KEY_PASSPHRASE` only; there is no CLI option for it. Errors print only `error.message`; tests check that no scenario prints the passphrase or PEM key text |
+| Input validation               | A PDF is recognised by the `%PDF-` header, not its name; PDFs over 10 MiB, keys or certificates over 64 KiB are refused                                                                 |
+| Path traversal                 | Every path must resolve inside the working directory; `..`, outside absolute paths, null bytes and symlinks that leave the folder are rejected                                          |
+| No overwriting                 | An existing output file is refused, and this is checked before any network call                                                                                                         |
+| Timestamp trust                | Status, SHA-256 imprint, nonce, token signature, critical `timeStamping` key usage, chain to a pinned CA, `genTime` in range                                                            |
+| Timestamp transport            | HTTPS only (plain HTTP only for loopback test servers), no credentials in the URL, no redirects, 10 s timeout, 32 KiB response limit, content-type check                                |
+| Algorithms                     | SHA-256 or stronger; no SHA-1 anywhere in `src` or `scripts` (a test scans for it). Signatures with other digest algorithms are rejected                                                |
+| Randomness                     | `node:crypto` only; a test scans for `Math.random`                                                                                                                                      |
+| Fail closed                    | A timestamp that fails validation stops signing; no output file is written                                                                                                              |
+
+## Verification done outside our own code
+
+- `openssl cms -verify -cades` accepts the signed PDFs and rejects a changed byte; the test suite runs this on every build.
+- `openssl ts -verify -token_in` accepts the timestamp token, locally and against freetsa.org.
+- The test suite uses a real RFC 3161 server built with `openssl ts -reply` (RSA and ECDSA keys) behind a local HTTP server that can replay, reject, fail, mislabel, oversize or hang.
+- `pdfsig` has not been run yet.
+
+## Development
+
+```bash
+npm test
+```
+
+```bash
+npm run lint && npm run typecheck && npm run build
+```
+
+Commit messages follow [Conventional Commits](https://www.conventionalcommits.org), enforced by a `commit-msg` hook (`husky` and `commitlint`); `npm install` activates it. The hook only runs on your machine.
+
+## npm audit (2026-12-02)
+
+- `npm audit --omit=dev` (what runs in the CLI): **0 vulnerabilities**.
+- `npm audit` (including development tools): **18 moderate**, all in one chain under `jest` (`glob`, `minimatch` and the Jest packages that use them): GHSA-3g3m-2fjr-6pw4, GHSA-qxr8-q827-836c, GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4. They affect the test runner only, nothing that ships or runs when signing. npm's suggested fix downgrades Jest to 30.4.2, so it was not applied.
+- An earlier option, `@signpdf/placeholder-plain`, was replaced by `@signpdf/placeholder-pdf-lib` because it pulled in `pdfkit` and `crypto-js` with 4 critical advisories and no fix.
+
+## Limitations
+
+- The signing certificate is self-signed and generated by this project; there is no trust chain for the signer. This is not a qualified electronic signature (see the notice at the top).
+- Timestamps come from a public, best-effort service without a service level agreement. The CA fingerprint for FreeTSA is only as trustworthy as freetsa.org itself (trust on first use).
+- Test PDFs contain fake content. No real identities, national ID numbers or certificates are used.
+
+## Known gaps
+
+- No revocation checking (CRL or OCSP) for the signer or the TSA, and no long-term validation (PAdES-B-LT, B-LTA, DSS).
+- One signature per PDF. Signing an already signed PDF is refused, because `pdf-lib` rewrites the whole file.
+- Signer keys must be RSA. Timestamp tokens may use RSA or ECDSA.
+- The signature field is invisible (zero-size widget); no visible stamp is drawn.
+- The ESS v1 `signingCertificate` attribute used by FreeTSA (SHA-1 certificate hash) is accepted by presence only, because this project does not compute SHA-1. The TSA certificate is still found by issuer and serial and must chain to the pinned CA.
+- The timestamp time is checked against the TSA certificate's validity, not against the signer certificate's validity, and only the TSA certificate (not the CA) is checked for validity at that time.
+- The CLI only reads and writes inside the current working directory.
+- No license has been chosen yet.
+
+## References
+
+- RFC 5652 (CMS), RFC 5035 (ESS signing-certificate-v2), RFC 3161 (timestamp protocol)
+- ETSI EN 319 142-1 (PAdES baseline signatures)
+- [FreeTSA](https://freetsa.org)

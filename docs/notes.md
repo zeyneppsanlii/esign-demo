@@ -180,3 +180,11 @@ Replaces earlier mentions of placeholder-plain.
 - Tried for real with a temporary identity: B-B sign and verify, B-T sign through https://freetsa.org/tsr and verify with the pinned CA, a changed byte (exit 1), and the error cases. `openssl cms -verify -cades` accepted the CLI's timestamped PDF and showed the timeStampToken attribute.
 - Test flake fixed: openssl prints the nonce with leading zeros, `bigint.toString(16)` does not; the test now compares as numbers.
 - Network errors from fetch now read "Could not reach the timestamp server." (original kept as `cause`).
+
+## Step 6 (done): security tests, README, audit
+
+- `tests/security-rules.test.ts` guards the rules in CLAUDE.md: no key, certificate or `.env` tracked by git (`git ls-files`), `.env.example` has an empty passphrase, no `Math.random` and no SHA-1 in `src` and `scripts`, a signature claiming a SHA-1 digest is rejected, and seven CLI scenarios never print the passphrase or PEM key text. Shown to fail with a temporary file that broke two rules, then removed.
+- `README.md` (English): notice that this is not a qualified e-signature (Turkish Law No. 5070), quick start, CLI usage, how it works, architecture, security table, independent checks, audit result, limitations, known gaps.
+- Audit 2026-12-02: production 0; full 18 moderate, all in the jest chain (glob, minimatch): GHSA-3g3m-2fjr-6pw4, GHSA-qxr8-q827-836c, GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4; npm's fix would downgrade jest to 30.4.2, not applied.
+- One unexplained failure seen once in a full run: `createTimestampProvider rejects a replayed response through the nonce`. Not reproduced in 8 isolated runs, 4 full runs and 3 full runs at the same time. The failure text was not captured. If it returns, copy the full `●` block.
+- Open points for the owner: no LICENSE file; `pdfsig` never run (poppler not installed).
