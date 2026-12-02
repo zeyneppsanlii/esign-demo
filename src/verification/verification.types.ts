@@ -20,11 +20,6 @@ export interface ParsedCms {
   certificate: pkijs.Certificate;
 }
 
-export interface AttributeLookup {
-  attributes: pkijs.Attribute[];
-  type: string;
-}
-
 export interface CoverageCommand {
   byteRange: ByteRange;
   pdfLength: number;
@@ -61,8 +56,14 @@ export interface CertificateSummary {
   validTo: Date;
 }
 
+export interface SignatureDetails {
+  value: Uint8Array;
+  timestampToken?: Uint8Array;
+}
+
 export interface VerificationReport {
   valid: boolean;
   checks: VerificationChecks;
   certificate: CertificateSummary;
+  signature: SignatureDetails;
 }

@@ -1,5 +1,5 @@
 import { X509Certificate } from 'node:crypto';
-import { readCms } from './cmsReader.ts';
+import { readCms, readTimestampToken } from './cmsReader.ts';
 import { summarizeCertificate } from './certificateSummary.ts';
 import { extractSignature } from './signatureExtractor.ts';
 import {
@@ -17,6 +17,8 @@ export function verifyPdf({ pdf }: VerifyPdfCommand): VerificationReport {
   const certificateDer = Buffer.from(parsed.certificate.toSchema().toBER());
   const certificate = new X509Certificate(certificateDer);
 
+  const timestampToken = readTimestampToken(parsed);
+
   const checks = {
     algorithmsAccepted: algorithmsAccepted(parsed),
     byteRangeCoversDocument: byteRangeCoversDocument({ byteRange, pdfLength: pdf.length }),
@@ -28,5 +30,9 @@ export function verifyPdf({ pdf }: VerifyPdfCommand): VerificationReport {
     valid: Object.values(checks).every((passed) => passed),
     checks,
     certificate: summarizeCertificate(certificate),
+    signature: {
+      value: Buffer.from(parsed.signerInfo.signature.valueBlock.valueHexView),
+      ...(timestampToken && { timestampToken }),
+    },
   };
 }

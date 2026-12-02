@@ -8,3 +8,16 @@ export const SIGNATURE_TIMESTAMP_ATTRIBUTE = '1.2.840.113549.1.9.16.2.14';
 
 export const SHA256 = '2.16.840.1.101.3.4.2.1';
 export const SHA256_WITH_RSA = '1.2.840.113549.1.1.11';
+export const SHA384 = '2.16.840.1.101.3.4.2.2';
+export const SHA512 = '2.16.840.1.101.3.4.2.3';
+export const RSA_ENCRYPTION = '1.2.840.113549.1.1.1';
+export const SHA384_WITH_RSA = '1.2.840.113549.1.1.12';
+export const SHA512_WITH_RSA = '1.2.840.113549.1.1.13';
+export const ECDSA_WITH_SHA256 = '1.2.840.10045.4.3.2';
+export const ECDSA_WITH_SHA384 = '1.2.840.10045.4.3.3';
+export const ECDSA_WITH_SHA512 = '1.2.840.10045.4.3.4';
+
+export const ID_CT_TSTINFO = '1.2.840.113549.1.9.16.1.4';
+export const SIGNING_CERTIFICATE_V1_ATTRIBUTE = '1.2.840.113549.1.9.16.2.12';
+export const EXTENDED_KEY_USAGE_EXTENSION = '2.5.29.37';
+export const TIME_STAMPING_KEY_PURPOSE = '1.3.6.1.5.5.7.3.8';

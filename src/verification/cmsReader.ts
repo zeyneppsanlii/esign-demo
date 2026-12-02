@@ -1,7 +1,9 @@
 import * as asn1js from 'asn1js';
 import * as pkijs from 'pkijs';
 import { ID_SIGNED_DATA } from '../shared.oids.ts';
-import type { AttributeLookup, ParsedCms } from './verification.types.ts';
+import { findSignerCertificate, readRawValue } from '../shared.cms.ts';
+import { SIGNATURE_TIMESTAMP_ATTRIBUTE } from '../shared.oids.ts';
+import type { ParsedCms } from './verification.types.ts';
 
 export function readCms(cms: Buffer): ParsedCms {
   const contentInfo = pkijs.ContentInfo.fromBER(new Uint8Array(cms));
@@ -26,28 +28,21 @@ export function readCms(cms: Buffer): ParsedCms {
     throw new Error('Only issuer and serial number signer identifiers are supported.');
   }
 
-  const certificate = signedData.certificates
-    ?.filter((candidate) => candidate instanceof pkijs.Certificate)
-    .find(
-      (candidate) =>
-        candidate.serialNumber.isEqual(sid.serialNumber) && candidate.issuer.isEqual(sid.issuer),
-    );
+  const certificate = findSignerCertificate({
+    certificates: signedData.certificates ?? [],
+    sid,
+  });
   if (!certificate) {
     throw new Error('The signer certificate is not embedded in the signature.');
   }
   return { signedAttributes, signerInfo, certificate };
 }
 
-function firstValue({ attributes, type }: AttributeLookup): unknown {
-  return attributes.find((attribute) => attribute.type === type)?.values[0];
-}
-
-export function readOctetString(lookup: AttributeLookup): Uint8Array | undefined {
-  const value = firstValue(lookup);
-  return value instanceof asn1js.OctetString ? value.valueBlock.valueHexView : undefined;
-}
-
-export function readSequence(lookup: AttributeLookup): asn1js.Sequence | undefined {
-  const value = firstValue(lookup);
-  return value instanceof asn1js.Sequence ? value : undefined;
+export function readTimestampToken({ signerInfo }: ParsedCms): Uint8Array | undefined {
+  return signerInfo.unsignedAttrs
+    ? readRawValue({
+        attributes: signerInfo.unsignedAttrs.attributes,
+        type: SIGNATURE_TIMESTAMP_ATTRIBUTE,
+      })
+    : undefined;
 }

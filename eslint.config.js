@@ -69,7 +69,7 @@ export default defineConfig(
     rules: { 'no-restricted-imports': ['error', { patterns: moduleImports('timestamp') }] },
   },
   {
-    files: ['src/signing/credentials.ts'],
+    files: ['src/signing/credentials.ts', 'src/timestamp/timestampHttp.ts'],
     rules: { 'no-restricted-syntax': ['error', ...typeDeclarations, ...topLevelValues] },
   },
   {

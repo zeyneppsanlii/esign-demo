@@ -1,6 +1,7 @@
 import { verify } from 'node:crypto';
 import * as asn1js from 'asn1js';
 import { DER_SET_TAG, HASH_ALGORITHM_NAME, SUPPORTED_KEY_TYPE } from '../shared.constants.ts';
+import { readOctetString, readSequence } from '../shared.cms.ts';
 import { sha256 } from '../shared.crypto.ts';
 import {
   MESSAGE_DIGEST_ATTRIBUTE,
@@ -8,7 +9,6 @@ import {
   SHA256_WITH_RSA,
   SIGNING_CERTIFICATE_V2_ATTRIBUTE,
 } from '../shared.oids.ts';
-import { readOctetString, readSequence } from './cmsReader.ts';
 import type {
   CertificateBindingCommand,
   CoverageCommand,

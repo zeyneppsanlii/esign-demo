@@ -150,3 +150,15 @@ Replaces earlier mentions of placeholder-plain.
 - Checks: algorithms are SHA-256 and RSA-SHA256 only; ByteRange starts at 0 and ends at the end of the file (catches appended data); message-digest equals SHA-256 of the signed bytes; RSA signature over the signed attributes (re-tagged 0x31); signing-certificate-v2 hash equals the embedded certificate.
 - Limits: one signature and one signer, signer identified by issuer and serial, RSA only, no timestamp check yet (step 4), no chain or revocation check (self-signed is expected).
 - Independent check: tests compare the verdict with `openssl cms -verify -cades` on an untouched and a tampered PDF. `pdfsig` still not installed.
+
+## Step 4 (done offline): RFC 3161 timestamp, PAdES-B-T
+
+- `src/timestamp/`: `timestampRequest` (SHA-256 imprint of the signature value, 63-bit random nonce, certReq), `timestampHttp` (adapter: HTTPS only, plain HTTP only for loopback, no URL credentials, no redirects, timeout 10 s, 32 KiB cap, content type check), `timestampResponse` (PKIStatus 0/1 and raw token bytes), `tokenReader`, `tokenChecks`, `validateTimestampToken`, `timestampProvider`.
+- `createTimestampProvider({ url, trust })` returns the `TimestampProvider` that `signPdf({ timestamp })` accepts. It validates the response before returning the token, so a bad token never reaches the PDF.
+- `validateTimestampToken` returns a report with nine checks: imprint, nonce, signed attributes (content-type and message-digest of TSTInfo), signing-certificate binding, token signature (RSA or ECDSA with SHA-256/384/512), TSA certificate (exactly one critical extendedKeyUsage = timeStamping), chain to a trusted CA (fingerprint pin or issuer signature, depth 5), genTime inside the TSA certificate validity, genTime not in the future (5 min tolerance).
+- `verifyPdf` now returns `signature.value` and `signature.timestampToken` (raw bytes). The CLI (step 5) passes them to `validateTimestampToken`; verification and timestamp modules do not import each other (ESLint rule checked).
+- Tests use a real RFC 3161 TSA built with `openssl ts -reply` (RSA and ECDSA P-384 TSA keys) behind a local HTTP server that can replay, reject, fail, mislabel, oversize or hang. `openssl ts -verify -token_in` agrees with our validator.
+- Measured token sizes: RSA TSA 2416 bytes, ECDSA TSA 2100 bytes. With a 2 KB CMS the 32 KiB placeholder has large headroom; a public TSA with a long chain may need more, which the "exceeds placeholder" error would report.
+- Signing-certificate binding: ESS v2 hash is checked. ESS v1 (SHA-1 based, used by older TSAs) is accepted by presence only, because the SHA-1 rule forbids computing that hash. The TSA certificate is still found by issuer and serial and must chain to a trusted CA. Revisit if FreeTSA uses v1.
+- Limits: no revocation check (CRL/OCSP) for the TSA, validity is checked for the TSA certificate only (not the CA), no check that genTime lies inside the signer certificate validity.
+- Not yet done: live test against freetsa.org (needs the CA certificate download and its SHA-256 check).

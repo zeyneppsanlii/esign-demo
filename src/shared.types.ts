@@ -1,3 +1,4 @@
+import type * as pkijs from 'pkijs';
 declare const brand: unique symbol;
 
 export type Brand<Value, Name extends string> = Value & { readonly [brand]: Name };
@@ -15,4 +16,14 @@ export interface SigningCredentials {
   keyPem: PrivateKeyPem;
   passphrase: Passphrase;
   certPem: CertificatePem;
+}
+
+export interface AttributeLookup {
+  attributes: pkijs.Attribute[];
+  type: string;
+}
+
+export interface SignerCertificateLookup {
+  certificates: pkijs.CertificateSetItem[];
+  sid: pkijs.IssuerAndSerialNumber;
 }
