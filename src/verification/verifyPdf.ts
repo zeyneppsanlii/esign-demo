@@ -1,4 +1,3 @@
-import { X509Certificate } from 'node:crypto';
 import { readCms, readTimestampToken } from './cmsReader.ts';
 import { summarizeCertificate } from './certificateSummary.ts';
 import { extractSignature } from './signatureExtractor.ts';
@@ -14,8 +13,7 @@ import type { VerificationReport, VerifyPdfCommand } from './verification.types.
 export function verifyPdf({ pdf }: VerifyPdfCommand): VerificationReport {
   const { byteRange, signedBytes, cms } = extractSignature({ pdf });
   const parsed = readCms(cms);
-  const certificateDer = Buffer.from(parsed.certificate.toSchema().toBER());
-  const certificate = new X509Certificate(certificateDer);
+  const { certificateDer, x509: certificate } = parsed;
 
   const timestampToken = readTimestampToken(parsed);
 

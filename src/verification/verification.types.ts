@@ -1,4 +1,4 @@
-import type { KeyObject } from 'node:crypto';
+import type { KeyObject, X509Certificate } from 'node:crypto';
 import type * as pkijs from 'pkijs';
 import type { PdfBytes } from '../shared.types.ts';
 
@@ -18,6 +18,8 @@ export interface ParsedCms {
   signedAttributes: pkijs.SignedAndUnsignedAttributes;
   signerInfo: pkijs.SignerInfo;
   certificate: pkijs.Certificate;
+  certificateDer: Buffer;
+  x509: X509Certificate;
 }
 
 export interface CoverageCommand {

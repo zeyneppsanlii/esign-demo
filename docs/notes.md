@@ -187,4 +187,21 @@ Replaces earlier mentions of placeholder-plain.
 - `README.md` (English): notice that this is not a qualified e-signature (Turkish Law No. 5070), quick start, CLI usage, how it works, architecture, security table, independent checks, audit result, limitations, known gaps.
 - Audit 2026-12-02: production 0; full 18 moderate, all in the jest chain (glob, minimatch): GHSA-3g3m-2fjr-6pw4, GHSA-qxr8-q827-836c, GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4; npm's fix would downgrade jest to 30.4.2, not applied.
 - One unexplained failure seen once in a full run: `createTimestampProvider rejects a replayed response through the nonce`. Not reproduced in 8 isolated runs, 4 full runs and 3 full runs at the same time. The failure text was not captured. If it returns, copy the full `●` block.
-- License: MIT, copyright holder "zeyneppsanlii" (owner's choice), `LICENSE` file, `"license": "MIT"` in package.json, README section. Open point: `pdfsig` never run (poppler not installed).
+- License: MIT, copyright holder "zeyneppsanlii" (owner's choice), `LICENSE` file, `"license": "MIT"` in package.json, README section. 
+
+## pdfsig (2026-12-02)
+
+- poppler 26.11.0 installed with Homebrew by the owner. `pdfsig samples/signed.pdf`: signature field Signature1, SHA-256, `ETSI.CAdES.detached`, signed ranges [0 - 1267] and [66805 - 67664] (equal to our /ByteRange, 66805 + 859 = file size), "Total document signed", `Signature is Valid.`, `Certificate issuer is unknown.` (self-signed, expected). Signing time is shown in local time (23:05:44 = 20:05:44Z in /M).
+- Timestamped file (FreeTSA): same verdict; pdfsig shows no timestamp line, so the timestamp is checked only by our code and `openssl ts -verify`.
+- File with one changed byte: `Digest Mismatch.`
+- Output started with `NSS_Init failed: security library: bad database.`; the signature verdict was unaffected. Cause not investigated (it appears to concern pdfsig's NSS certificate store, not our file).
+
+## Step 7 (done): Express API with Swagger
+
+- Owner decisions: verify only (no signing endpoint, so no key on the server and `node-forge` stays a dev dependency), raw `application/pdf` body (no multer), no timestamp checking in the API, hosting decided later.
+- `src/api/`: `app.ts` (helmet, Swagger UI on `/docs`, rate limit on `/verify`, `express.raw` with the 10 MiB limit, JSON 404 and error handler), `verifyRoute.ts`, `errorHandling.ts` (type guards, no assertions), `httpError.ts`, `config.ts` (`PORT`, `TRUST_PROXY_HOPS`), `openapi.constants.ts`, `server.ts` (timeouts, SIGTERM and SIGINT shutdown). Scripts: `npm run dev`, `npm start` (built code).
+- New packages: express 5.3.0, swagger-ui-express 5.0.1, helmet 8.3.0, express-rate-limit 8.7.5 (dependencies), @types/express 5 and @types/swagger-ui-express (dev). `npm audit --omit=dev`: 0.
+- `UserInputError` (`src/shared.errors.ts`): thrown for problems with the uploaded data (not a PDF, too large, no signature, malformed `/ByteRange` or `/Contents`, invalid CMS, unreadable certificate dates). The API answers it with 400; anything else is a 500 with no details. `cmsReader.ts` is the third place allowed to catch (it translates parser errors) next to `credentials.ts` and `timestampHttp.ts`.
+- Bug found by the test that damages the signature at 40 places: a damaged certificate with unreadable validity dates made `toISOString()` throw `RangeError` (a 500). Now rejected with 400; a second test (damaged date digits) fails with 500 when the fix is removed.
+- helmet's default CSP includes `upgrade-insecure-requests`; it is switched off for `/docs` only, so the page works over plain HTTP locally. Swagger UI was opened in the in-app browser and rendered correctly (title, version, both endpoints, schemas).
+- Deployment notes for step 8: set `TRUST_PROXY_HOPS` behind a proxy (the rate limit would otherwise count all users as the proxy); the rate limit is per instance, in memory.

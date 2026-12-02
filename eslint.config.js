@@ -69,12 +69,20 @@ export default defineConfig(
     rules: { 'no-restricted-imports': ['error', { patterns: moduleImports('timestamp') }] },
   },
   {
-    files: ['src/signing/credentials.ts', 'src/timestamp/timestampHttp.ts'],
+    files: [
+      'src/signing/credentials.ts',
+      'src/timestamp/timestampHttp.ts',
+      'src/verification/cmsReader.ts',
+    ],
     rules: { 'no-restricted-syntax': ['error', ...typeDeclarations, ...topLevelValues] },
   },
   {
     files: ['**/*.constants.ts', 'src/shared.oids.ts'],
     rules: { 'no-restricted-syntax': ['error', ...typeDeclarations], 'no-magic-numbers': 'off' },
+  },
+  {
+    files: ['src/api/**/*.ts'],
+    rules: { '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }] },
   },
   {
     files: ['**/*.types.ts'],

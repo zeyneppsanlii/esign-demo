@@ -105,6 +105,37 @@ npm run verify -- --in samples/signed-bt.pdf --tsa-ca certs/freetsa-ca.pem
 
 The timestamp line then reads `Timestamp:   VALID <time> (TSA: ...)`. Without `--tsa-ca`, verification reports `present, not checked` and still exits `0`. FreeTSA is a public, best-effort service (about one request per second per IP, no uptime promise).
 
+## HTTP API (verify only)
+
+A small Express service exposes the verification. It never signs: there is no key on the server. Documentation with a "Try it out" button is served by Swagger UI at `/docs`, and the OpenAPI document at `/openapi.json`.
+
+```bash
+npm run dev
+```
+
+For a production-style run use the built code:
+
+```bash
+npm run build && npm start
+```
+
+| Variable           | Meaning                                                                                                                   | Default |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------- | ------- |
+| `PORT`             | Port to listen on                                                                                                         | `3000`  |
+| `TRUST_PROXY_HOPS` | Number of proxies in front of the service (set it behind a proxy, otherwise the rate limit sees only the proxy's address) | not set |
+
+| Endpoint                         | What it does                                                                                                                     |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /health`                    | `{"status":"ok"}`                                                                                                                |
+| `POST /verify`                   | Body: the PDF, `Content-Type: application/pdf`. Answers `200` with the report; a changed document is a `200` with `valid: false` |
+| `GET /docs`, `GET /openapi.json` | Swagger UI and the OpenAPI 3 document                                                                                            |
+
+```bash
+curl -s -X POST -H 'Content-Type: application/pdf' --data-binary @samples/signed.pdf http://localhost:3000/verify
+```
+
+Errors are JSON, `{"error":{"code":"...","message":"..."}}`: `400 invalid_input` (empty body, not a PDF, no or damaged signature), `413 payload_too_large` (over 10 MiB), `415 unsupported_media_type`, `429 rate_limited` (30 requests per minute per address on `/verify`), `404 not_found`, `500 internal_error` (no details are returned). Uploaded files are processed in memory and are not stored. A timestamp inside the PDF is reported as `present-not-checked`; the API has no trusted CA to check it against. This is a public demo: do not upload real documents.
+
 ## How it works
 
 **Signing (PAdES).** The PDF gets an empty signature field whose `/Contents` is a 32 KiB placeholder, because the size must be fixed before hashing and a timestamp token has to fit later. `/ByteRange` lists the two parts of the file that surround `/Contents`. The signature is a detached CMS `SignedData` with `/SubFilter /ETSI.CAdES.detached`. Its signed attributes are content-type, message-digest (the SHA-256 of the `/ByteRange` bytes) and ESS signing-certificate-v2. PAdES forbids the CMS signing-time attribute, so the claimed time lives in `/M`. The private key signs the DER encoding of those attributes, not the PDF itself; the PDF is protected through the digest inside them.
@@ -123,15 +154,16 @@ src/
   timestamp/      request, HTTP adapter, token reader and checks, provider
   verification/   signature extractor, CMS reader, checks, report
   cli/            thin controller: parsing, safe files, glue, text report
+  api/            thin controller: Express app, verify route, OpenAPI document, server
   shared.*.ts     shared types, guards, constants, OIDs, hashing
 scripts/          test key, certificate and sample PDF generation
 tests/            Jest suites, plus helpers (OpenSSL-based test TSA, local TSA server)
 ```
 
 - Signing, timestamp and verification are separate modules that never import each other (an ESLint rule enforces it). The CLI connects them, so adding a trust chain, B-LT or a workflow later means changing the glue, not the modules.
-- Layers: the CLI only handles input and output; business logic stays in the modules; file, network and PDF-library access sit in small adapter files.
+- Layers: the CLI and the API only handle input and output; business logic stays in the modules; file, network and PDF-library access sit in small adapter files.
 - Code standards, enforced by ESLint: types only in `*.types.ts` files, one parameter object for multi-argument functions, branded types for secrets and PDFs, no `any`, no type assertions, no `try/catch` in business logic, no magic numbers, no comments.
-- Libraries: `@signpdf/signpdf` and `@signpdf/placeholder-pdf-lib` (placeholder and `/ByteRange` handling), `pkijs` and `asn1js` (CMS and RFC 3161 structures), `pdf-lib`, `node:crypto` (hashing, signing, randomness). `node-forge` is used only to generate the test certificate. The ready-made `@signpdf/signer-p12` is not used because its output does not meet PAdES baseline rules (it adds `signing-time` and lacks signing-certificate-v2).
+- Libraries: `@signpdf/signpdf` and `@signpdf/placeholder-pdf-lib` (placeholder and `/ByteRange` handling), `pkijs` and `asn1js` (CMS and RFC 3161 structures), `pdf-lib`, `node:crypto` (hashing, signing, randomness), `express`, `helmet`, `express-rate-limit` and `swagger-ui-express` (API only). `node-forge` is used only to generate the test certificate. The ready-made `@signpdf/signer-p12` is not used because its output does not meet PAdES baseline rules (it adds `signing-time` and lacks signing-certificate-v2).
 
 ## Security measures
 
@@ -153,7 +185,7 @@ tests/            Jest suites, plus helpers (OpenSSL-based test TSA, local TSA s
 - `openssl cms -verify -cades` accepts the signed PDFs and rejects a changed byte; the test suite runs this on every build.
 - `openssl ts -verify -token_in` accepts the timestamp token, locally and against freetsa.org.
 - The test suite uses a real RFC 3161 server built with `openssl ts -reply` (RSA and ECDSA keys) behind a local HTTP server that can replay, reject, fail, mislabel, oversize or hang.
-- `pdfsig` has not been run yet.
+- `pdfsig` (poppler 26.11.0) reports `Signature is Valid.` for the B-B and the B-T files and `Digest Mismatch.` after one byte of the document is changed. It prints `Certificate issuer is unknown.` for the self-signed certificate, which is expected. It does not show or check the timestamp. On the author's machine it also printed `NSS_Init failed: security library: bad database.` before the result; the signature verdict was unaffected.
 
 ## Development
 
@@ -188,6 +220,7 @@ Commit messages follow [Conventional Commits](https://www.conventionalcommits.or
 - The ESS v1 `signingCertificate` attribute used by FreeTSA (SHA-1 certificate hash) is accepted by presence only, because this project does not compute SHA-1. The TSA certificate is still found by issuer and serial and must chain to the pinned CA.
 - The timestamp time is checked against the TSA certificate's validity, not against the signer certificate's validity, and only the TSA certificate (not the CA) is checked for validity at that time.
 - The CLI only reads and writes inside the current working directory.
+- The API only verifies, has no authentication, and keeps its rate-limit counters in memory (one instance). It does not check timestamps.
 
 ## License
 

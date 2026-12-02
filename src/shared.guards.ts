@@ -4,6 +4,7 @@ import {
   PDF_HEADER,
   PRIVATE_KEY_PEM_HEADER,
 } from './shared.constants.ts';
+import { UserInputError } from './shared.errors.ts';
 import type { CertificatePem, Passphrase, PdfBytes, PrivateKeyPem } from './shared.types.ts';
 
 function hasPdfHeader(value: Buffer): value is PdfBytes {
@@ -45,10 +46,10 @@ export function toCertificatePem(value: string): CertificatePem {
 
 export function toPdfBytes(value: Buffer): PdfBytes {
   if (value.length > MAX_PDF_BYTES) {
-    throw new Error('The PDF is too large (limit: 10 MiB).');
+    throw new UserInputError('The PDF is too large (limit: 10 MiB).');
   }
   if (!hasPdfHeader(value)) {
-    throw new Error('The input is not a PDF (missing %PDF- header).');
+    throw new UserInputError('The input is not a PDF (missing %PDF- header).');
   }
   return value;
 }
