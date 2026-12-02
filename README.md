@@ -188,7 +188,10 @@ Commit messages follow [Conventional Commits](https://www.conventionalcommits.or
 - The ESS v1 `signingCertificate` attribute used by FreeTSA (SHA-1 certificate hash) is accepted by presence only, because this project does not compute SHA-1. The TSA certificate is still found by issuer and serial and must chain to the pinned CA.
 - The timestamp time is checked against the TSA certificate's validity, not against the signer certificate's validity, and only the TSA certificate (not the CA) is checked for validity at that time.
 - The CLI only reads and writes inside the current working directory.
-- No license has been chosen yet.
+
+## License
+
+[MIT](LICENSE). The project is educational; the license says nothing about legal validity of signatures (see the notice at the top).
 
 ## References
 
