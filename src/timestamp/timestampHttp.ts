@@ -2,18 +2,18 @@ import {
   LOCAL_HOSTS,
   TIMEOUT_ERROR_NAMES,
   MAX_RESPONSE_BYTES,
+  NETWORK_ERROR_NAME,
   REPLY_CONTENT_TYPE,
   REQUEST_CONTENT_TYPE,
 } from './timestamp.constants.ts';
 import type { PostRequestCommand } from './timestamp.types.ts';
 
+function hasName(error: unknown, name: string): boolean {
+  return typeof error === 'object' && error !== null && 'name' in error && error.name === name;
+}
+
 function isTimeout(error: unknown): boolean {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'name' in error &&
-    TIMEOUT_ERROR_NAMES.includes(String(error.name))
-  );
+  return TIMEOUT_ERROR_NAMES.some((name) => hasName(error, name));
 }
 
 export function parseEndpoint(value: string): URL {
@@ -72,6 +72,9 @@ export async function postTimestampRequest({
   } catch (cause) {
     if (isTimeout(cause)) {
       throw new Error('The timestamp server timed out.', { cause });
+    }
+    if (hasName(cause, NETWORK_ERROR_NAME)) {
+      throw new Error('Could not reach the timestamp server.', { cause });
     }
     throw cause;
   }

@@ -1,4 +1,5 @@
 export const KIBIBYTE = 1024;
+export const PASSPHRASE_ENV_VAR = 'KEY_PASSPHRASE';
 export const MEBIBYTE = 1024 * KIBIBYTE;
 
 export const MAX_PDF_BYTES = 10 * MEBIBYTE;

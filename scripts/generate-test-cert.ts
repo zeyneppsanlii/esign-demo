@@ -1,6 +1,7 @@
+import { PASSPHRASE_ENV_VAR } from '../src/shared.constants.ts';
 import { toPassphrase } from '../src/shared.guards.ts';
 import { writeTestIdentity } from './lib/testIdentity.ts';
-import { IDENTITY_DIRECTORY, PASSPHRASE_ENV_VAR } from './scripts.constants.ts';
+import { IDENTITY_DIRECTORY } from './scripts.constants.ts';
 
 const value = process.env[PASSPHRASE_ENV_VAR];
 if (value === undefined) {

@@ -20,6 +20,14 @@ function opensslDescribes(request: Uint8Array): string {
   }
 }
 
+function dumpedNonce(text: string): bigint {
+  const hex = /Nonce: 0x([0-9A-Fa-f]+)/.exec(text)?.[1];
+  if (hex === undefined) {
+    throw new Error('openssl printed no nonce.');
+  }
+  return BigInt(`0x${hex}`);
+}
+
 function dumpedHex(text: string): string {
   return text
     .split('\n')
@@ -36,7 +44,7 @@ describe('buildTimestampRequest', () => {
     const text = opensslDescribes(der);
     expect(text).toContain('Hash Algorithm: sha256');
     expect(text).toContain('Certificate required: yes');
-    expect(text.toLowerCase()).toContain(`nonce: 0x${nonce.toString(16)}`);
+    expect(dumpedNonce(text)).toBe(nonce);
     expect(dumpedHex(text)).toBe(imprint.toString('hex'));
   });
 

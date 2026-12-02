@@ -15,7 +15,9 @@
     "format": "prettier --write .",
     "gen:cert": "node --env-file-if-exists=.env scripts/generate-test-cert.ts",
     "gen:sample": "node scripts/generate-sample-pdf.ts",
-    "prepare": "husky"
+    "prepare": "husky",
+    "sign": "node --env-file-if-exists=.env src/cli/main.ts sign",
+    "verify": "node --env-file-if-exists=.env src/cli/main.ts verify"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",

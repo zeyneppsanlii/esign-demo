@@ -161,4 +161,22 @@ Replaces earlier mentions of placeholder-plain.
 - Measured token sizes: RSA TSA 2416 bytes, ECDSA TSA 2100 bytes. With a 2 KB CMS the 32 KiB placeholder has large headroom; a public TSA with a long chain may need more, which the "exceeds placeholder" error would report.
 - Signing-certificate binding: ESS v2 hash is checked. ESS v1 (SHA-1 based, used by older TSAs) is accepted by presence only, because the SHA-1 rule forbids computing that hash. The TSA certificate is still found by issuer and serial and must chain to a trusted CA. Revisit if FreeTSA uses v1.
 - Limits: no revocation check (CRL/OCSP) for the TSA, validity is checked for the TSA certificate only (not the CA), no check that genTime lies inside the signer certificate validity.
-- Not yet done: live test against freetsa.org (needs the CA certificate download and its SHA-256 check).
+
+## Step 4: live test against freetsa.org (2026-12-02)
+
+- Downloaded `https://freetsa.org/files/cacert.pem` (2833 bytes) and `tsa.crt` (2273 bytes) to `certs/` (git-ignored). Their SHA-256 values matched the ones shown on freetsa.org. That page is the only source for those values, so this is trust on first use, not independent proof.
+- CA: RSA root, self-signed, no extensions. TSA certificate: ECDSA key, valid 2026-02-15 to 2040-02-02, signed by the root with sha512WithRSA, critical EKU = timeStamping only.
+- Result: PDF signed with a live timestamp; `verifyPdf` valid; all nine timestamp checks passed; `openssl ts -verify -token_in` printed "Verification: OK" and failed on other data. Token size 4632 bytes, well inside the 32 KiB placeholder.
+- FreeTSA signs with ecdsa-with-SHA512 and SHA-512 digests, embeds the TSA certificate plus the root, and uses the ESS v1 `signingCertificate` attribute (SHA-1 certificate hash). So the "accepted by presence" path for v1 is the one used with FreeTSA; the certificate is still identified by issuer and serial and must chain to the pinned root. Mention in the README under limitations.
+- FreeTSA terms: about one request per second per IP, best effort, no SLA. No request was sent besides the one test.
+
+## Step 5 (done): CLI
+
+- Commands: `npm run sign -- --in <pdf> --out <pdf> --key <key.pem> --cert <cert.pem> [--tsa-url <url> --tsa-ca <ca.pem>]`, `npm run verify -- --in <pdf> [--tsa-ca <ca.pem>]`, `npm run sign -- --help`. They run `src/cli/main.ts` directly with Node's type stripping and load `.env` if present (`--env-file-if-exists`).
+- Layers: `commandLine` (node:util parseArgs, strict), `files` (the only file access, size limits, `%PDF-` check), `safePath`, `signCommand`, `verifyCommand` (glue between signing, timestamp and verification, which do not import each other), `report` (text), `main` (entry, exit codes).
+- Exit codes: 0 ok, 1 verification failed (bad signature or invalid timestamp), 2 error or misuse. Errors print only `error.message`, never the cause, key or passphrase.
+- Security: the passphrase comes only from `KEY_PASSPHRASE` (there is no option for it); every path must stay inside the working directory (`..`, absolute paths elsewhere, symlinks that leave it and null bytes are rejected); existing output files are never overwritten and the output path is checked before any network call; `--tsa-url` requires `--tsa-ca`; PDFs over 10 MiB or without the `%PDF-` header are refused; keys and certificates over 64 KiB are refused.
+- `verify` without `--tsa-ca` shows a present timestamp as "present, not checked" and still exits 0; with `--tsa-ca` an invalid timestamp exits 1.
+- Tried for real with a temporary identity: B-B sign and verify, B-T sign through https://freetsa.org/tsr and verify with the pinned CA, a changed byte (exit 1), and the error cases. `openssl cms -verify -cades` accepted the CLI's timestamped PDF and showed the timeStampToken attribute.
+- Test flake fixed: openssl prints the nonce with leading zeros, `bigint.toString(16)` does not; the test now compares as numbers.
+- Network errors from fetch now read "Could not reach the timestamp server." (original kept as `cause`).

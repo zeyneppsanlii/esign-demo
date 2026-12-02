@@ -24,6 +24,7 @@ export const REQUEST_CONTENT_TYPE = 'application/timestamp-query';
 export const REPLY_CONTENT_TYPE = 'application/timestamp-reply';
 export const DEFAULT_TIMEOUT_MS = 10 * SECONDS_IN_MS;
 export const MAX_RESPONSE_BYTES = 32 * KIBIBYTE;
+export const NETWORK_ERROR_NAME = 'TypeError';
 export const TIMEOUT_ERROR_NAMES = ['TimeoutError', 'AbortError'];
 export const LOCAL_HOSTS = ['127.0.0.1', 'localhost', '[::1]'];
 
