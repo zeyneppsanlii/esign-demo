@@ -1,6 +1,5 @@
 import { execFileSync } from 'node:child_process';
 
-/** Asks git itself whether a path would be ignored (exit code 0 = ignored). */
 function isIgnored(path: string): boolean {
   try {
     execFileSync('git', ['check-ignore', '--quiet', '--no-index', path]);

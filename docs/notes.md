@@ -110,3 +110,35 @@ Response checks: HTTP status, content type, size cap, timeout; PKIStatus 0 or 1;
 - Conventional Commits, enforced locally by husky `.husky/commit-msg` + commitlint (`@commitlint/config-conventional`). Tests: `tests/commit-message.test.ts`.
 - Activate once per clone: `npm run prepare` (sets git `core.hooksPath`; also runs on `npm install`). commitlint 21 needs Node >=22.12, so `nvm use` before committing.
 - Local only: `git commit --no-verify` bypasses it (no CI check). Commits made before this are not conventional.
+
+## Step 2 (done): PAdES-B-B signing
+
+Replaces earlier mentions of placeholder-plain.
+
+- **placeholder-pdf-lib, not placeholder-plain** (user decision): plain pulls pdfkit 0.10 -> crypto-js 3.3 (4 critical audit entries, no fix). `npm audit --omit=dev`: 0 after the switch. Trade-off: pdf-lib rewrites the file, so already signed PDFs are rejected.
+- Its `signatureLength` counts hex chars. We reserve 32768 bytes (65536 hex). Measured: CMS without timestamp is 1966 bytes.
+- `src/signing/cms.ts` builds SignedData with pkijs; the RSA signature is `node:crypto` over the signed attributes DER with tag 0x31. pkijs sorts the SET OF.
+- signing-certificate-v2 checked against RFC 5035: OID 1.2.840.113549.1.9.16.2.47; SHA-256 is the DEFAULT hashAlgorithm, so it is omitted.
+- B-T hook: `TimestampProvider(signatureValue) => token DER`, added as unsigned attribute. Tested with a fake token only.
+- Verified: `openssl cms -verify -cades -binary -purpose any -inform DER -in sig.der -content data.bin -CAfile cert.pem` succeeds; fails after changing one byte.
+- **Not yet checked: pdfsig** (not installed) and opening in a PDF reader.
+
+## Refactor after step 2
+
+- Applied the coding standards now in CLAUDE.md. Layout: `src/shared.types.ts`, `src/shared.guards.ts`, `src/signing/{signPdf,cms,cmsSigner,credentials,pdfPlaceholder,signing.types}.ts`.
+- Signing API is now `signPdf({ pdf, credentials, timestamp?, signingTime? })`. Later steps follow the same style.
+- scripts import `src/shared.guards.ts` with a `.ts` extension; it only has type imports, so Node's type stripping runs it.
+- ESLint rules: types only in `*.types.ts`; no `try`, no assertions in `src`/`scripts`. Checked with a throwaway violating file.
+
+## Constants
+
+- Constants live in `src/shared.constants.ts`, `src/signing/signing.constants.ts`, `scripts/*.constants.ts`, OIDs in `src/shared.oids.ts`.
+- ESLint (`src`, `scripts`): `no-magic-numbers` (0 and 1 allowed) and no top-level literal constants outside constants files.
+- Imports now use the `.ts` extension; `rewriteRelativeImportExtensions` makes `tsc` emit `.js`, so `scripts` can import `src` directly under Node's type stripping and Jest needs no name mapper.
+- `tests/signing-constants.test.ts` checks the DER tag constants against what asn1js/pkijs write.
+
+## Open ideas (not done)
+
+- Magic values: `pkijs` exports `id_ContentType_Data`, `id_ContentType_SignedData` and `id_eContentType_TSTInfo`. Consider using them in `src/shared.oids.ts` (with a test that pins the values), and grouping the signed/unsigned attribute types in an `as const` object. Avoid `enum`: Node's type stripping does not support it and `scripts/` relies on that.
+- Types folder: `*.types.ts` files sit next to their modules. Revisit if `src` grows crowded after the timestamp and verification modules.
+- `pdfsig` check is still missing (`brew install poppler`).

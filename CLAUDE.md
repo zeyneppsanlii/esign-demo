@@ -45,6 +45,16 @@ This project is NOT a legally valid qualified electronic signature. Under Turkis
 - Verification: validate the produced PDF independently with a tool outside our own code (pdfsig or openssl). Do not rely only on our own code saying "valid".
 - Suggested commit messages are in English, small and meaningful, and follow Conventional Commits (`type(scope): subject`; enforced by a commit-msg hook with commitlint). Do not add Co-Authored-By lines.
 
+## Coding standards
+- Types: `interface`/`type` declarations live only in `*.types.ts` files (ESLint enforces it). Shared types: `src/shared.types.ts`.
+- Layers (no HTTP or database here): CLI and the optional Express endpoint are the controller layer (input handling only). `src/signing`, `src/timestamp`, `src/verification` hold the business logic. Files, network and PDF library access sit in separate adapter files. Business logic does not read files or call HTTP directly.
+- Functions with more than one argument take one typed parameter object (`fn({ pdf, credentials })`).
+- No primitive obsession: use branded types (`Passphrase`, `PdfBytes`, ...) created by the guards in `src/shared.guards.ts`.
+- No `any`, no type assertions (`as`) in `src` and `scripts`; narrow with type guards, `instanceof` and `in`.
+- No `try/catch` in business logic; let errors bubble up. The only exception is `src/signing/credentials.ts`, which replaces the cryptic OpenSSL message and keeps the original as `cause`.
+- No magic values: numbers and fixed strings are named constants in `*.constants.ts` files (`src/shared.oids.ts` for OIDs); ESLint enforces it in `src` and `scripts`. Tests that pin a value against the library's own output live in `tests/signing-constants.test.ts`.
+- No comments in code.
+
 ## README requirements
 - Write the README in English.
 - Contents: how to run, short architecture overview, security measures taken, limitations (self-signed certificate, not a qualified e-signature, public TSA), known gaps.

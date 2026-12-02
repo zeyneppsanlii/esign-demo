@@ -12,6 +12,7 @@
     "skipLibCheck": true,
     "noEmit": true,
     "allowImportingTsExtensions": true,
+    "rewriteRelativeImportExtensions": true,
     "types": ["node", "jest"]
   },
   "include": ["src", "scripts", "tests"]

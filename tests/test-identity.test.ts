@@ -4,16 +4,16 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import forge from 'node-forge';
 import { createTestIdentity, writeTestIdentity } from '../scripts/lib/testIdentity.ts';
+import { toPassphrase } from '../src/shared.guards.ts';
 
-// Throwaway value that only protects keys generated during this test run.
-const passphrase = 'unit-test-passphrase';
+const passphrase = toPassphrase('unit-test-passphrase');
 
 describe('createTestIdentity', () => {
   let keyPem: string;
   let certPem: string;
 
   beforeAll(() => {
-    ({ keyPem, certPem } = createTestIdentity(passphrase));
+    ({ keyPem, certPem } = createTestIdentity({ passphrase }));
   });
 
   it('returns an encrypted private key that needs the passphrase', () => {
@@ -43,8 +43,10 @@ describe('createTestIdentity', () => {
   });
 
   it('rejects a short passphrase without echoing it', () => {
-    expect(() => createTestIdentity('abc123')).toThrow(/at least 12 characters/);
-    expect(() => createTestIdentity('abc123')).not.toThrow(/abc123/);
+    expect(() => createTestIdentity({ passphrase: toPassphrase('abc123') })).toThrow(
+      /at least 12 characters/,
+    );
+    expect(() => createTestIdentity({ passphrase: toPassphrase('abc123') })).not.toThrow(/abc123/);
   });
 });
 
@@ -53,7 +55,7 @@ describe('writeTestIdentity', () => {
 
   beforeAll(() => {
     dir = mkdtempSync(join(tmpdir(), 'esign-'));
-    writeTestIdentity(join(dir, 'certs'), passphrase);
+    writeTestIdentity({ directory: join(dir, 'certs'), passphrase });
   });
 
   afterAll(() => {
@@ -67,7 +69,7 @@ describe('writeTestIdentity', () => {
 
   it('refuses to overwrite an existing identity', () => {
     expect(() => {
-      writeTestIdentity(join(dir, 'certs'), passphrase);
+      writeTestIdentity({ directory: join(dir, 'certs'), passphrase });
     }).toThrow(/already exists/);
   });
 });

@@ -3,7 +3,6 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-/** Runs the real git hook against a message file, the way git would. */
 function hookAccepts(message: string): boolean {
   const dir = mkdtempSync(join(tmpdir(), 'commit-msg-'));
   const file = join(dir, 'COMMIT_EDITMSG');

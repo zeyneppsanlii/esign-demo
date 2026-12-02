@@ -2,10 +2,66 @@ import js from '@eslint/js';
 import { defineConfig, globalIgnores } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 
-export default defineConfig(globalIgnores(['dist/', 'coverage/']), js.configs.recommended, {
-  files: ['**/*.ts'],
-  extends: [tseslint.configs.strictTypeChecked],
-  languageOptions: {
-    parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
+const typeDeclarations = [
+  {
+    selector: 'TSInterfaceDeclaration',
+    message: 'Declare interfaces in a *.types.ts file.',
   },
-});
+  {
+    selector: 'TSTypeAliasDeclaration',
+    message: 'Declare type aliases in a *.types.ts file.',
+  },
+];
+
+const topLevelValues = [
+  'Program > VariableDeclaration > VariableDeclarator > :matches(Literal, BinaryExpression, UnaryExpression)',
+  'Program > ExportNamedDeclaration > VariableDeclaration > VariableDeclarator > :matches(Literal, BinaryExpression, UnaryExpression)',
+].map((selector) => ({
+  selector,
+  message: 'Define constants in a *.constants.ts file.',
+}));
+
+const tryStatement = {
+  selector: 'TryStatement',
+  message: 'Let errors bubble up. Catch only for an explicit, localized recovery.',
+};
+
+export default defineConfig(
+  globalIgnores(['dist/', 'coverage/']),
+  js.configs.recommended,
+  {
+    files: ['**/*.ts'],
+    extends: [tseslint.configs.strictTypeChecked],
+    languageOptions: {
+      parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
+    },
+    rules: { 'no-restricted-syntax': ['error', ...typeDeclarations] },
+  },
+  {
+    files: ['src/**/*.ts', 'scripts/**/*.ts'],
+    rules: {
+      'no-restricted-syntax': ['error', ...typeDeclarations, ...topLevelValues, tryStatement],
+      '@typescript-eslint/consistent-type-assertions': ['error', { assertionStyle: 'never' }],
+      'no-magic-numbers': [
+        'error',
+        { ignore: [0, 1], ignoreArrayIndexes: true, enforceConst: true, detectObjects: true },
+      ],
+    },
+  },
+  {
+    files: ['src/signing/credentials.ts'],
+    rules: { 'no-restricted-syntax': ['error', ...typeDeclarations, ...topLevelValues] },
+  },
+  {
+    files: ['**/*.constants.ts', 'src/shared.oids.ts'],
+    rules: { 'no-restricted-syntax': ['error', ...typeDeclarations], 'no-magic-numbers': 'off' },
+  },
+  {
+    files: ['**/*.types.ts'],
+    rules: { 'no-restricted-syntax': 'off', 'no-magic-numbers': 'off' },
+  },
+  {
+    files: ['tests/**/*.ts'],
+    rules: { 'no-magic-numbers': 'off' },
+  },
+);

@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createSamplePdf } from './lib/samplePdf.ts';
+import { SAMPLE_DIRECTORY, SAMPLE_PDF_PATH } from './scripts.constants.ts';
 
-mkdirSync('samples', { recursive: true });
-writeFileSync('samples/sample.pdf', await createSamplePdf());
-console.log('Wrote samples/sample.pdf');
+mkdirSync(SAMPLE_DIRECTORY, { recursive: true });
+writeFileSync(SAMPLE_PDF_PATH, await createSamplePdf());
+console.log(`Wrote ${SAMPLE_PDF_PATH}`);
