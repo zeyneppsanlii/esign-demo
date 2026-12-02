@@ -21,6 +21,14 @@ const topLevelValues = [
   message: 'Define constants in a *.constants.ts file.',
 }));
 
+const MODULES = ['signing', 'timestamp', 'verification'];
+
+const moduleImports = (current) =>
+  MODULES.filter((name) => name !== current).map((name) => ({
+    group: [`../${name}/*`],
+    message: 'Signing, timestamp and verification modules must not import each other.',
+  }));
+
 const tryStatement = {
   selector: 'TryStatement',
   message: 'Let errors bubble up. Catch only for an explicit, localized recovery.',
@@ -47,6 +55,18 @@ export default defineConfig(
         { ignore: [0, 1], ignoreArrayIndexes: true, enforceConst: true, detectObjects: true },
       ],
     },
+  },
+  {
+    files: ['src/signing/**/*.ts'],
+    rules: { 'no-restricted-imports': ['error', { patterns: moduleImports('signing') }] },
+  },
+  {
+    files: ['src/verification/**/*.ts'],
+    rules: { 'no-restricted-imports': ['error', { patterns: moduleImports('verification') }] },
+  },
+  {
+    files: ['src/timestamp/**/*.ts'],
+    rules: { 'no-restricted-imports': ['error', { patterns: moduleImports('timestamp') }] },
   },
   {
     files: ['src/signing/credentials.ts'],

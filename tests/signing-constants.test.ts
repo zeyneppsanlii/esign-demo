@@ -1,7 +1,7 @@
 import * as asn1js from 'asn1js';
 import * as pkijs from 'pkijs';
+import { DER_SET_TAG } from '../src/shared.constants.ts';
 import {
-  DER_SET_TAG,
   DIRECTORY_NAME_TAG_NUMBER,
   SIGNED_ATTRIBUTES_TYPE,
   SIGNATURE_CAPACITY_BYTES,

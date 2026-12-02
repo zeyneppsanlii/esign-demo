@@ -142,3 +142,11 @@ Replaces earlier mentions of placeholder-plain.
 - Magic values: `pkijs` exports `id_ContentType_Data`, `id_ContentType_SignedData` and `id_eContentType_TSTInfo`. Consider using them in `src/shared.oids.ts` (with a test that pins the values), and grouping the signed/unsigned attribute types in an `as const` object. Avoid `enum`: Node's type stripping does not support it and `scripts/` relies on that.
 - Types folder: `*.types.ts` files sit next to their modules. Revisit if `src` grows crowded after the timestamp and verification modules.
 - `pdfsig` check is still missing (`brew install poppler`).
+
+## Step 3 (done): verification
+
+- `src/verification/`: `signatureExtractor` (reads /ByteRange and /Contents), `cmsReader` (pkijs adapter), `verificationChecks`, `verifyPdf`. It does not import `signing` (ESLint `no-restricted-imports`, checked with a throwaway file). Shared constants (`DER_SET_TAG`, hash name, key type) moved to `src/shared.constants.ts`; `sha256` is in `src/shared.crypto.ts`.
+- `verifyPdf({ pdf })` returns a report, not a boolean: `valid`, five `checks` and a certificate summary. Tampering gives `valid: false`; input that is not a verifiable PDF throws.
+- Checks: algorithms are SHA-256 and RSA-SHA256 only; ByteRange starts at 0 and ends at the end of the file (catches appended data); message-digest equals SHA-256 of the signed bytes; RSA signature over the signed attributes (re-tagged 0x31); signing-certificate-v2 hash equals the embedded certificate.
+- Limits: one signature and one signer, signer identified by issuer and serial, RSA only, no timestamp check yet (step 4), no chain or revocation check (self-signed is expected).
+- Independent check: tests compare the verdict with `openssl cms -verify -cades` on an untouched and a tampered PDF. `pdfsig` still not installed.

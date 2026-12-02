@@ -1,6 +1,6 @@
 import { createPrivateKey, X509Certificate, type KeyObject } from 'node:crypto';
+import { SUPPORTED_KEY_TYPE } from '../shared.constants.ts';
 import type { SigningCredentials } from '../shared.types.ts';
-import { SUPPORTED_KEY_TYPE } from './signing.constants.ts';
 import type { SigningIdentity } from './signing.types.ts';
 
 function readPrivateKey({ keyPem, passphrase }: SigningCredentials): KeyObject {

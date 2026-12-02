@@ -1,6 +1,8 @@
-import { createHash, sign } from 'node:crypto';
+import { sign } from 'node:crypto';
 import * as asn1js from 'asn1js';
 import * as pkijs from 'pkijs';
+import { DER_SET_TAG, HASH_ALGORITHM_NAME } from '../shared.constants.ts';
+import { sha256 } from '../shared.crypto.ts';
 import {
   CONTENT_TYPE_ATTRIBUTE,
   ID_DATA,
@@ -12,9 +14,7 @@ import {
   SIGNING_CERTIFICATE_V2_ATTRIBUTE,
 } from '../shared.oids.ts';
 import {
-  DER_SET_TAG,
   DIRECTORY_NAME_TAG_NUMBER,
-  HASH_ALGORITHM_NAME,
   SIGNED_ATTRIBUTES_TYPE,
   SIGNED_DATA_VERSION,
   SIGNER_INFO_VERSION,
@@ -22,8 +22,6 @@ import {
   UNSIGNED_ATTRIBUTES_TYPE,
 } from './signing.constants.ts';
 import type { AttributeCommand, CmsCommand, SigningCertificateCommand } from './signing.types.ts';
-
-const sha256 = (data: Uint8Array): Buffer => createHash(HASH_ALGORITHM_NAME).update(data).digest();
 
 const attribute = ({ type, value }: AttributeCommand): pkijs.Attribute =>
   new pkijs.Attribute({ type, values: [value] });

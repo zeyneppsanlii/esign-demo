@@ -1,8 +1,8 @@
 import { pdflibAddPlaceholder } from '@signpdf/placeholder-pdf-lib';
 import { SUBFILTER_ETSI_CADES_DETACHED } from '@signpdf/utils';
 import { PDFDocument } from 'pdf-lib';
+import { HEX_CHARACTERS_PER_BYTE } from '../shared.constants.ts';
 import {
-  HEX_CHARACTERS_PER_BYTE,
   NO_CONTACT_INFO,
   NO_LOCATION,
   SIGNATURE_CAPACITY_BYTES,
