@@ -212,3 +212,22 @@ Replaces earlier mentions of placeholder-plain.
 - v1.1.0 (chosen, not planned in detail yet): a small Java program that validates `samples/signed.pdf` with EU DSS and is compared with our own `verify`. The Node.js code stays. `CLAUDE.md` (tech and scope) needs the owner's approval to change first.
 - v2.0.0 (proposal only): database, login and ownership checks, job queue, small web panel. `CLAUDE.md` currently marks database and UI as out of scope.
 - Deployment is paused. The v1.0.0 tag has no Docker files; adding them later means tagging a v1.0.x patch before or apart from newer features.
+
+## DSS validation (v1.1.0): research and plan (2026-12-03, not approved yet, no code)
+
+Research (DSS documentation page, only partly read, and https://github.com/esig/dss):
+- Latest version seen: 6.5.1. BOM `eu.europa.ec.joinup.sd-dss:dss-bom:6.5.1`, published on Maven Central. Run: Java 8+, build: Java 11+. License LGPL-2.1.
+- Candidate modules: `dss-pades`, `dss-pades-pdfbox`, `dss-validation`, `dss-utils-apache-commons`; whether `dss-policy-jaxb` is needed is not confirmed.
+- Candidate API: `SignedDocumentValidator.fromDocument`, `CommonCertificateVerifier`, `CommonTrustedCertificateSource.addCertificate`, `setTrustedCertSources`, `validateDocument` returning `Reports`. Verify against section 7.3 and the javadoc before writing code.
+- Not known yet: how DSS reports our files (level, indication).
+
+Owner's machine: Temurin 21 and OpenJDK 17 installed; Maven and Gradle not installed.
+
+Plan (one step at a time, test first):
+- D0: owner installs Maven, creates `feature/dss-validation` from `development`, approves the `CLAUDE.md` change (Java in tech and scope).
+- D1: Maven project in `dss-validator/`, `target/` ignored, one smoke test.
+- D2: validate a B-B file offline with the test certificate as trust anchor; tests for unchanged, changed and unsigned files.
+- D3: validate a B-T file with the TSA CA as an additional trust anchor.
+- D4: compare with `npm run verify` and pdfsig, README, audit of Java dependencies (method to be decided), release v1.1.0.
+
+Decisions proposed: command line program (no HTTP), Maven, Java 21, no EU trusted lists and no online revocation, test fixtures generated locally by the Node commands and never committed.
