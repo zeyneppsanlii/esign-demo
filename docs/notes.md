@@ -205,3 +205,10 @@ Replaces earlier mentions of placeholder-plain.
 - Bug found by the test that damages the signature at 40 places: a damaged certificate with unreadable validity dates made `toISOString()` throw `RangeError` (a 500). Now rejected with 400; a second test (damaged date digits) fails with 500 when the fix is removed.
 - helmet's default CSP includes `upgrade-insecure-requests`; it is switched off for `/docs` only, so the page works over plain HTTP locally. Swagger UI was opened in the in-app browser and rendered correctly (title, version, both endpoints, schemas).
 - Deployment notes for step 8: set `TRUST_PROXY_HOPS` behind a proxy (the rate limit would otherwise count all users as the proxy); the rate limit is per instance, in memory.
+
+## Roadmap (agreed 2026-12-03)
+
+- v1.0.0: current state (PAdES B-B and B-T, verification, CLI, `POST /verify`). Not deployed.
+- v1.1.0 (chosen, not planned in detail yet): a small Java program that validates `samples/signed.pdf` with EU DSS and is compared with our own `verify`. The Node.js code stays. `CLAUDE.md` (tech and scope) needs the owner's approval to change first.
+- v2.0.0 (proposal only): database, login and ownership checks, job queue, small web panel. `CLAUDE.md` currently marks database and UI as out of scope.
+- Deployment is paused. The v1.0.0 tag has no Docker files; adding them later means tagging a v1.0.x patch before or apart from newer features.
