@@ -199,6 +199,16 @@ npm run lint && npm run typecheck && npm run build
 
 Commit messages follow [Conventional Commits](https://www.conventionalcommits.org), enforced by a `commit-msg` hook (`husky` and `commitlint`); `npm install` activates it. The hook only runs on your machine.
 
+### Branches and releases
+
+| Branch        | Contains                     | Receives changes from             |
+| ------------- | ---------------------------- | --------------------------------- |
+| `development` | Work in progress             | short-lived `feature/*` branches  |
+| `staging`     | The next release, under test | `development`                     |
+| `main`        | Releasable versions and tags | `staging`, or a `hotfix/*` branch |
+
+Releases are tagged `vMAJOR.MINOR.PATCH` on `main`. A `hotfix/*` branch starts from `main`, is merged back into `main`, and is then carried into `staging` and `development`. There is no staging server and nothing is deployed yet; the branches are not protected on GitHub.
+
 ## npm audit (2026-12-02)
 
 - `npm audit --omit=dev` (what runs in the CLI): **0 vulnerabilities**.

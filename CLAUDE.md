@@ -45,6 +45,12 @@ This project is NOT a legally valid qualified electronic signature. Under Turkis
 - Verification: validate the produced PDF independently with a tool outside our own code (pdfsig or openssl). Do not rely only on our own code saying "valid".
 - Suggested commit messages are in English, small and meaningful, and follow Conventional Commits (`type(scope): subject`; enforced by a commit-msg hook with commitlint). Do not add Co-Authored-By lines.
 
+## Branches and releases
+- Flow: `feature/*` -> `development` -> `staging` -> `main`. Day-to-day work never happens directly on `main` or `staging`.
+- Releases are tagged `vMAJOR.MINOR.PATCH` on `main`; the version in `package.json` (and `API_VERSION` for API changes) matches the tag.
+- Urgent fixes to a release: `hotfix/*` from `main`, merged into `main`, then carried into `staging` and `development`.
+- The owner runs all git write commands, including branching and merging. At the start of a step, check the current branch and say so if it is `main` or `staging`.
+
 ## Coding standards
 - Types: `interface`/`type` declarations live only in `*.types.ts` files (ESLint enforces it). Shared types: `src/shared.types.ts`.
 - Layers (no HTTP or database here): CLI and the optional Express endpoint are the controller layer (input handling only). `src/signing`, `src/timestamp`, `src/verification` hold the business logic. Files, network and PDF library access sit in separate adapter files. Business logic does not read files or call HTTP directly.
