@@ -142,6 +142,8 @@ Replaces earlier mentions of placeholder-plain.
 - Magic values: `pkijs` exports `id_ContentType_Data`, `id_ContentType_SignedData` and `id_eContentType_TSTInfo`. Consider using them in `src/shared.oids.ts` (with a test that pins the values), and grouping the signed/unsigned attribute types in an `as const` object. Avoid `enum`: Node's type stripping does not support it and `scripts/` relies on that.
 - Types folder: `*.types.ts` files sit next to their modules. Revisit if `src` grows crowded after the timestamp and verification modules.
 - `pdfsig` check is still missing (`brew install poppler`).
+- CLI command names (owner's note): `main.ts` compares `command.name` with string literals, and the same names are written both in `cli.types.ts` and `cli.constants.ts`. The union type should reject a misspelled comparison; the open point is a single source (for example deriving the types from the constants, or a command map).
+- CLI option names (owner's note): `values['tsa-url']` and similar are not checked by the compiler, because the option lists are typed as the general `ParseArgsOptionsConfig`. Look at `satisfies` or `as const` to keep the literal names.
 
 ## Step 3 (done): verification
 
@@ -213,7 +215,7 @@ Replaces earlier mentions of placeholder-plain.
 - v2.0.0 (proposal only): database, login and ownership checks, job queue, small web panel. `CLAUDE.md` currently marks database and UI as out of scope.
 - Deployment is paused. The v1.0.0 tag has no Docker files; adding them later means tagging a v1.0.x patch before or apart from newer features.
 
-## DSS validation (v1.1.0): research and plan (2026-12-03, not approved yet, no code)
+## DSS validation (v1.1.0): research and plan (2026-12-03, approved; D0 done)
 
 Research (DSS documentation page, only partly read, and https://github.com/esig/dss):
 - Latest version seen: 6.5.1. BOM `eu.europa.ec.joinup.sd-dss:dss-bom:6.5.1`, published on Maven Central. Run: Java 8+, build: Java 11+. License LGPL-2.1.

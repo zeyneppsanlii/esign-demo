@@ -9,11 +9,13 @@ This project is NOT a legally valid qualified electronic signature. Under Turkis
 - Out of scope: UI, database, real identities or certificates, KEP, PKCS#11, USB tokens.
 - Last, only if time remains, optional: a small Express endpoint (with upload size limit and validation).
 - Ask me before adding any new feature.
+- Added for v1.1.0: `dss-validator/`, a small Java command line program that validates our signed PDFs with EU DSS, as an independent check. It validates only (no signing, no HTTP), works offline (no EU trusted lists, no online revocation), and does not change or call the Node.js code.
 
 ## Tech
 - Node.js 20+, TypeScript (strict), ESM.
 - Signing: @signpdf/* packages and node-forge. Verify current versions and APIs from official docs; do not write from memory.
 - Tests: Jest. Lint and format: ESLint, Prettier.
+- `dss-validator/` only: Java 21 (`JAVA_HOME=$(/usr/libexec/java_home -v 21)`), Maven, EU DSS, JUnit. Verify DSS versions and APIs from the official docs and javadoc. The security rules below apply; no comments in code; no magic values. Test PDFs and certificates are generated locally and never committed.
 
 ## Architecture
 - Signing, timestamping and verification are separate modules. They must not call each other directly; shared types live in a separate file. Adding a trust chain, B-LT or a workflow later must be easy.
