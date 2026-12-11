@@ -27,7 +27,8 @@ export function parseEndpoint(value: string): URL {
     throw new Error('The timestamp server address is not a valid URL.');
   }
   const url = new URL(value);
-  if (url.username !== EMPTY_STRING || url.password !== EMPTY_STRING) {
+  const hasCredentials = url.username !== EMPTY_STRING || url.password !== EMPTY_STRING;
+  if (hasCredentials) {
     throw new Error('The timestamp server URL must not contain credentials.');
   }
   const isLocalHttp = url.protocol === PROTOCOL.http && LOCAL_HOSTS.includes(url.hostname);
@@ -39,7 +40,8 @@ export function parseEndpoint(value: string): URL {
 
 async function readLimited(response: Response): Promise<Buffer> {
   const declared = Number(response.headers.get(HEADER.contentLength) ?? 0);
-  if (declared > MAX_RESPONSE_BYTES || !response.body) {
+  const isTooLargeOrEmpty = declared > MAX_RESPONSE_BYTES || !response.body;
+  if (isTooLargeOrEmpty) {
     throw new Error('The timestamp response is too large or empty.');
   }
   const chunks: Uint8Array[] = [];

@@ -150,7 +150,7 @@ Branch: `feature/refactor-literals` from `development`. Test first, all 201 test
 2. (done 2026-12-11) `STATUS` and `ERROR_CODES` become one `HTTP_ERRORS` table (`as const`, status and code paired, per RFC 9110), so a wrong pair does not compile. `invalid_input` and `bad_request` both use 400, so both stay as entries.
 3. (done 2026-12-11) `isClientError` (in `src/api/httpStatus.ts`) replaces the two floor constants in `errorHandling.ts`. `isServerError` was left out: nothing would call it.
 4. (done 2026-12-11) CLI command names come from one `COMMANDS` object (`as const`); the `CommandLine` types derive from it. Option names (`'tsa-url'`, ...) stay compiler-checked with `satisfies` on the option lists.
-5. Self-documenting expressions: named booleans instead of long conditions (for example `hasUrlWithoutCa` in `commandLine.ts`), file by file.
+5. (done 2026-12-11) Self-documenting expressions: named booleans instead of long conditions (for example `hasUrlWithoutCa` in `commandLine.ts`), file by file. Done where the name does not break type narrowing (`commandLine.ts`, `timestampHttp.ts`, `api/config.ts`, `testIdentity.ts`); conditions that narrow a value through a type guard (`hasStatus(error) && ...`, `!Buffer.isBuffer(body) || ...`) stay inline.
 
 Decisions:
 - OID values stay as our own constants in `src/shared.oids.ts` (not imported from pkijs). They are fixed by standards, and independent constants let a test cross-check them against pkijs. The earlier idea "take them from pkijs" is dropped. Grouping them in an `as const` object stays optional; no `enum`.

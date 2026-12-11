@@ -39,10 +39,12 @@ function parseSign(args: string[]): CommandLine {
   }
   const url = optionalString(values[OPTION.tsaUrl], FLAG.tsaUrl);
   const caPath = optionalString(values[OPTION.tsaCa], FLAG.tsaCa);
-  if (url !== undefined && caPath === undefined) {
+  const hasUrlWithoutCa = url !== undefined && caPath === undefined;
+  const hasCaWithoutUrl = caPath !== undefined && url === undefined;
+  if (hasUrlWithoutCa) {
     throw new Error('--tsa-url needs --tsa-ca: a timestamp must be checked against a trusted CA.');
   }
-  if (caPath !== undefined && url === undefined) {
+  if (hasCaWithoutUrl) {
     throw new Error('--tsa-ca needs --tsa-url.');
   }
   return {
@@ -75,7 +77,8 @@ function parseVerify(args: string[]): CommandLine {
 
 export function parseCommandLine(argv: string[]): CommandLine {
   const [name, ...rest] = argv;
-  if (name === undefined || name === COMMANDS.help || name === HELP_FLAG) {
+  const isHelpRequest = name === undefined || name === COMMANDS.help || name === HELP_FLAG;
+  if (isHelpRequest) {
     return { name: COMMANDS.help };
   }
   if (name === COMMANDS.sign) {

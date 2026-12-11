@@ -20,7 +20,9 @@ function integerInRange({
   max: number;
 }): number {
   const value = Number.parseInt(text, DECIMAL_RADIX);
-  if (!/^\d+$/.test(text) || value < min || value > max) {
+  const isNotWholeNumber = !/^\d+$/.test(text);
+  const isOutsideRange = value < min || value > max;
+  if (isNotWholeNumber || isOutsideRange) {
     throw new Error(`${name} must be a whole number from ${String(min)} to ${String(max)}.`);
   }
   return value;

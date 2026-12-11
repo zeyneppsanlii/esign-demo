@@ -95,7 +95,8 @@ export function createTestIdentity({ passphrase }: CreateTestIdentityCommand): T
 export function writeTestIdentity({ directory, passphrase }: WriteTestIdentityCommand): void {
   const keyPath = join(directory, KEY_FILE_NAME);
   const certPath = join(directory, CERT_FILE_NAME);
-  if (existsSync(keyPath) || existsSync(certPath)) {
+  const identityExists = existsSync(keyPath) || existsSync(certPath);
+  if (identityExists) {
     throw new Error(`A test identity already exists in ${directory}. Delete it first.`);
   }
 
