@@ -1,14 +1,9 @@
 import type { NextFunction, Request, Response } from 'express';
 import { UserInputError } from '../shared.errors.ts';
-import {
-  PDF_BODY_LIMIT_BYTES,
-  CLIENT_ERROR_FLOOR,
-  ERROR_MESSAGES,
-  HTTP_ERRORS,
-  SERVER_ERROR_FLOOR,
-} from './api.constants.ts';
+import { PDF_BODY_LIMIT_BYTES, ERROR_MESSAGES, HTTP_ERRORS } from './api.constants.ts';
 import type { ApiErrorBody, ErrorWithStatus, HttpErrorDetails } from './api.types.ts';
 import { HttpError } from './httpError.ts';
+import { isClientError } from './httpStatus.ts';
 
 function hasStatus(value: unknown): value is ErrorWithStatus {
   return (
@@ -32,7 +27,7 @@ function describeError(error: unknown): HttpErrorDetails {
       message: `The PDF is larger than ${String(PDF_BODY_LIMIT_BYTES)} bytes.`,
     };
   }
-  if (hasStatus(error) && error.status >= CLIENT_ERROR_FLOOR && error.status < SERVER_ERROR_FLOOR) {
+  if (hasStatus(error) && isClientError(error.status)) {
     return {
       ...HTTP_ERRORS.badRequest,
       message: ERROR_MESSAGES.unreadableRequest,
