@@ -5,16 +5,15 @@ import swaggerUi from 'swagger-ui-express';
 import {
   DEFAULT_RATE_LIMIT_MAX,
   DOCS_PATH,
-  ERROR_CODES,
   ERROR_MESSAGES,
   HEALTH_BODY,
   HEALTH_PATH,
+  HTTP_ERRORS,
   OPENAPI_PATH,
   PDF_BODY_LIMIT_BYTES,
   PDF_CONTENT_TYPE,
   RATE_LIMIT_HEADER_STANDARD,
   RATE_LIMIT_WINDOW_MS,
-  STATUS,
   TRUST_PROXY_SETTING,
   VERIFY_PATH,
 } from './api.constants.ts';
@@ -52,10 +51,9 @@ export function createApp({
     standardHeaders: RATE_LIMIT_HEADER_STANDARD,
     legacyHeaders: false,
     handler: (_request, response) => {
-      response.status(STATUS.tooManyRequests).json(
+      response.status(HTTP_ERRORS.rateLimited.status).json(
         errorBody({
-          status: STATUS.tooManyRequests,
-          code: ERROR_CODES.rateLimited,
+          ...HTTP_ERRORS.rateLimited,
           message: ERROR_MESSAGES.rateLimited,
         }),
       );
@@ -77,8 +75,7 @@ export function createApp({
 
   app.use(() => {
     throw new HttpError({
-      status: STATUS.notFound,
-      code: ERROR_CODES.notFound,
+      ...HTTP_ERRORS.notFound,
       message: ERROR_MESSAGES.notFound,
     });
   });

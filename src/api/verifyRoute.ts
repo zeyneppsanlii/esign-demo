@@ -1,13 +1,7 @@
 import type { Request, Response } from 'express';
 import { toPdfBytes } from '../shared.guards.ts';
 import { verifyPdf } from '../verification/verifyPdf.ts';
-import {
-  ERROR_CODES,
-  NOTICE,
-  PDF_CONTENT_TYPE,
-  STATUS,
-  TIMESTAMP_PRESENCE,
-} from './api.constants.ts';
+import { HTTP_ERRORS, NOTICE, PDF_CONTENT_TYPE, TIMESTAMP_PRESENCE } from './api.constants.ts';
 import type { VerifyResponseBody } from './api.types.ts';
 import { HttpError } from './httpError.ts';
 import type { VerificationReport } from '../verification/verification.types.ts';
@@ -35,16 +29,14 @@ function toResponseBody(report: VerificationReport): VerifyResponseBody {
 export function verifyHandler(request: Request, response: Response): void {
   if (request.is(PDF_CONTENT_TYPE) === false) {
     throw new HttpError({
-      status: STATUS.unsupportedMediaType,
-      code: ERROR_CODES.unsupportedMediaType,
+      ...HTTP_ERRORS.unsupportedMediaType,
       message: `Send the PDF with Content-Type: ${PDF_CONTENT_TYPE}.`,
     });
   }
   const body: unknown = request.body;
   if (!Buffer.isBuffer(body) || body.length === 0) {
     throw new HttpError({
-      status: STATUS.badRequest,
-      code: ERROR_CODES.invalidInput,
+      ...HTTP_ERRORS.invalidInput,
       message: `Send the PDF as the request body with Content-Type: ${PDF_CONTENT_TYPE}.`,
     });
   }

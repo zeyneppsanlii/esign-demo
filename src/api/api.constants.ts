@@ -24,28 +24,18 @@ export const REQUEST_TIMEOUT_MS = 30 * SECOND_MS;
 export const HEADERS_TIMEOUT_MS = 10 * SECOND_MS;
 export const SHUTDOWN_GRACE_MS = 10 * SECOND_MS;
 
-export const STATUS = {
-  ok: 200,
-  badRequest: 400,
-  notFound: 404,
-  payloadTooLarge: 413,
-  unsupportedMediaType: 415,
-  tooManyRequests: 429,
-  internalError: 500,
-};
-
 export const CLIENT_ERROR_FLOOR = 400;
 export const SERVER_ERROR_FLOOR = 500;
 
-export const ERROR_CODES = {
-  invalidInput: 'invalid_input',
-  unsupportedMediaType: 'unsupported_media_type',
-  payloadTooLarge: 'payload_too_large',
-  notFound: 'not_found',
-  rateLimited: 'rate_limited',
-  badRequest: 'bad_request',
-  internalError: 'internal_error',
-};
+export const HTTP_ERRORS = {
+  invalidInput: { status: 400, code: 'invalid_input' },
+  badRequest: { status: 400, code: 'bad_request' },
+  notFound: { status: 404, code: 'not_found' },
+  payloadTooLarge: { status: 413, code: 'payload_too_large' },
+  unsupportedMediaType: { status: 415, code: 'unsupported_media_type' },
+  rateLimited: { status: 429, code: 'rate_limited' },
+  internalError: { status: 500, code: 'internal_error' },
+} as const;
 
 export const NOTICE =
   'Test service. Self-signed certificates are expected to be untrusted. This is not a qualified electronic signature.';

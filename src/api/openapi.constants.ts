@@ -1,4 +1,4 @@
-import { API_VERSION, ERROR_CODES, NOTICE, PDF_CONTENT_TYPE } from './api.constants.ts';
+import { API_VERSION, HTTP_ERRORS, NOTICE, PDF_CONTENT_TYPE } from './api.constants.ts';
 import type { OpenApiDocument } from './api.types.ts';
 
 const errorResponse = (description: string): object => ({
@@ -57,7 +57,7 @@ export const openApiDocument: OpenApiDocument = {
             },
           },
           '400': errorResponse(
-            `Empty body, not a PDF or no verifiable signature (code ${ERROR_CODES.invalidInput})`,
+            `Empty body, not a PDF or no verifiable signature (code ${HTTP_ERRORS.invalidInput.code})`,
           ),
           '413': errorResponse('The PDF is larger than 10 MiB'),
           '415': errorResponse(`The Content-Type is not ${PDF_CONTENT_TYPE}`),
