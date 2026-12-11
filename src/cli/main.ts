@@ -1,7 +1,16 @@
 import { PASSPHRASE_ENV_VAR } from '../shared.constants.ts';
 import { toPassphrase } from '../shared.guards.ts';
 import type { Passphrase } from '../shared.types.ts';
-import { ARGV_OFFSET, EXIT_ERROR, EXIT_INVALID, EXIT_OK, HELP_TEXT } from './cli.constants.ts';
+import {
+  ARGV_OFFSET,
+  COMMAND_HELP,
+  COMMAND_SIGN,
+  EXIT_ERROR,
+  EXIT_INVALID,
+  EXIT_OK,
+  HELP_TEXT,
+  UNEXPECTED_ERROR_MESSAGE,
+} from './cli.constants.ts';
 import { parseCommandLine } from './commandLine.ts';
 import { formatSigned, formatVerification } from './report.ts';
 import { runSign } from './signCommand.ts';
@@ -17,11 +26,11 @@ function readPassphrase(): Passphrase {
 
 async function execute(argv: string[]): Promise<number> {
   const command = parseCommandLine(argv);
-  if (command.name === 'help') {
+  if (command.name === COMMAND_HELP) {
     console.log(HELP_TEXT);
     return EXIT_OK;
   }
-  if (command.name === 'sign') {
+  if (command.name === COMMAND_SIGN) {
     console.log(formatSigned(await runSign({ command, passphrase: readPassphrase() })));
     return EXIT_OK;
   }
@@ -35,7 +44,7 @@ void execute(process.argv.slice(ARGV_OFFSET)).then(
     process.exitCode = code;
   },
   (error: unknown) => {
-    console.error(`Error: ${error instanceof Error ? error.message : 'Unexpected error.'}`);
+    console.error(`Error: ${error instanceof Error ? error.message : UNEXPECTED_ERROR_MESSAGE}`);
     process.exitCode = EXIT_ERROR;
   },
 );

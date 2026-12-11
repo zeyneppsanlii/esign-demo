@@ -1,5 +1,11 @@
+import { EMPTY_STRING } from '../shared.constants.ts';
 import {
+  HEADER,
+  HTTP_METHOD_POST,
   LOCAL_HOSTS,
+  MEDIA_TYPE_PARAMETER_SEPARATOR,
+  PROTOCOL,
+  REDIRECT_POLICY,
   TIMEOUT_ERROR_NAMES,
   MAX_RESPONSE_BYTES,
   NETWORK_ERROR_NAME,
@@ -21,18 +27,18 @@ export function parseEndpoint(value: string): URL {
     throw new Error('The timestamp server address is not a valid URL.');
   }
   const url = new URL(value);
-  if (url.username !== '' || url.password !== '') {
+  if (url.username !== EMPTY_STRING || url.password !== EMPTY_STRING) {
     throw new Error('The timestamp server URL must not contain credentials.');
   }
-  const isLocalHttp = url.protocol === 'http:' && LOCAL_HOSTS.includes(url.hostname);
-  if (url.protocol !== 'https:' && !isLocalHttp) {
+  const isLocalHttp = url.protocol === PROTOCOL.http && LOCAL_HOSTS.includes(url.hostname);
+  if (url.protocol !== PROTOCOL.https && !isLocalHttp) {
     throw new Error('The timestamp server must use HTTPS.');
   }
   return url;
 }
 
 async function readLimited(response: Response): Promise<Buffer> {
-  const declared = Number(response.headers.get('content-length') ?? 0);
+  const declared = Number(response.headers.get(HEADER.contentLength) ?? 0);
   if (declared > MAX_RESPONSE_BYTES || !response.body) {
     throw new Error('The timestamp response is too large or empty.');
   }
@@ -55,16 +61,20 @@ export async function postTimestampRequest({
 }: PostRequestCommand): Promise<Buffer> {
   try {
     const response = await fetch(url, {
-      method: 'POST',
+      method: HTTP_METHOD_POST,
       headers: { 'Content-Type': REQUEST_CONTENT_TYPE },
       body: new Uint8Array(body),
-      redirect: 'error',
+      redirect: REDIRECT_POLICY,
       signal: AbortSignal.timeout(timeoutMs),
     });
     if (!response.ok) {
       throw new Error(`The timestamp server answered with HTTP ${String(response.status)}.`);
     }
-    const contentType = response.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase();
+    const contentType = response.headers
+      .get(HEADER.contentType)
+      ?.split(MEDIA_TYPE_PARAMETER_SEPARATOR)[0]
+      ?.trim()
+      .toLowerCase();
     if (contentType !== REPLY_CONTENT_TYPE) {
       throw new Error('The timestamp server answered with an unexpected content type.');
     }

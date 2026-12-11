@@ -1,3 +1,4 @@
+import { LINE_BREAK, LIST_SEPARATOR } from '../shared.constants.ts';
 import {
   chainIsTrusted,
   genTimeIsNotInFuture,
@@ -37,7 +38,7 @@ export function validateTimestampToken({
     checks,
     info: {
       genTime: tstInfo.genTime,
-      tsa: tsaCertificate.subject.split('\n').join(', '),
+      tsa: tsaCertificate.subject.split(LINE_BREAK).join(LIST_SEPARATOR),
       serialNumber: tstInfo.serialNumber.toBigInt().toString(),
       policy: tstInfo.policy,
     },

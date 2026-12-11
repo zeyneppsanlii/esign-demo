@@ -21,6 +21,23 @@ const topLevelValues = [
   message: 'Define constants in a *.constants.ts file.',
 }));
 
+const inlineStrings = {
+  selector: [
+    'Literal[raw=/^[\'"]/]',
+    ':not(ImportDeclaration > Literal)',
+    ':not(ExportNamedDeclaration > Literal)',
+    ':not(ExportAllDeclaration > Literal)',
+    ':not(Property > Literal.key)',
+    ':not(PropertyDefinition > Literal.key)',
+    ':not(NewExpression[callee.name=/Error$/] > Literal)',
+    ':not(BinaryExpression:has(> UnaryExpression[operator="typeof"]) > Literal)',
+    ':not(BinaryExpression[operator="in"] > Literal.left)',
+    ':not(TSLiteralType > Literal)',
+    ':not(TSEnumMember > Literal)',
+  ].join(''),
+  message: 'Name fixed strings in a *.constants.ts file.',
+};
+
 const MODULES = ['signing', 'timestamp', 'verification'];
 
 const moduleImports = (current) =>
@@ -48,7 +65,13 @@ export default defineConfig(
   {
     files: ['src/**/*.ts', 'scripts/**/*.ts'],
     rules: {
-      'no-restricted-syntax': ['error', ...typeDeclarations, ...topLevelValues, tryStatement],
+      'no-restricted-syntax': [
+        'error',
+        ...typeDeclarations,
+        ...topLevelValues,
+        tryStatement,
+        inlineStrings,
+      ],
       '@typescript-eslint/consistent-type-assertions': ['error', { assertionStyle: 'never' }],
       'no-magic-numbers': [
         'error',
@@ -74,7 +97,9 @@ export default defineConfig(
       'src/timestamp/timestampHttp.ts',
       'src/verification/cmsReader.ts',
     ],
-    rules: { 'no-restricted-syntax': ['error', ...typeDeclarations, ...topLevelValues] },
+    rules: {
+      'no-restricted-syntax': ['error', ...typeDeclarations, ...topLevelValues, inlineStrings],
+    },
   },
   {
     files: ['**/*.constants.ts', 'src/shared.oids.ts'],

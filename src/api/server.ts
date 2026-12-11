@@ -1,5 +1,6 @@
 import {
   SHUTDOWN_GRACE_MS,
+  SHUTDOWN_SIGNALS,
   HEADERS_TIMEOUT_MS,
   LISTEN_HOST,
   REQUEST_TIMEOUT_MS,
@@ -23,5 +24,6 @@ function shutdown(): void {
   }, SHUTDOWN_GRACE_MS).unref();
 }
 
-process.on('SIGTERM', shutdown);
-process.on('SIGINT', shutdown);
+for (const signal of SHUTDOWN_SIGNALS) {
+  process.on(signal, shutdown);
+}

@@ -3,7 +3,9 @@ import {
   COMMAND_HELP,
   COMMAND_SIGN,
   COMMAND_VERIFY,
+  FLAG,
   HELP_FLAG,
+  OPTION,
   SIGN_OPTIONS,
   VERIFY_OPTIONS,
 } from './cli.constants.ts';
@@ -34,11 +36,11 @@ function parseSign(args: string[]): CommandLine {
     strict: true,
     allowPositionals: false,
   });
-  if (values['help']) {
-    return { name: 'help' };
+  if (values[OPTION.help]) {
+    return { name: COMMAND_HELP };
   }
-  const url = optionalString(values['tsa-url'], '--tsa-url');
-  const caPath = optionalString(values['tsa-ca'], '--tsa-ca');
+  const url = optionalString(values[OPTION.tsaUrl], FLAG.tsaUrl);
+  const caPath = optionalString(values[OPTION.tsaCa], FLAG.tsaCa);
   if (url !== undefined && caPath === undefined) {
     throw new Error('--tsa-url needs --tsa-ca: a timestamp must be checked against a trusted CA.');
   }
@@ -46,11 +48,11 @@ function parseSign(args: string[]): CommandLine {
     throw new Error('--tsa-ca needs --tsa-url.');
   }
   return {
-    name: 'sign',
-    input: requiredString(values['in'], '--in'),
-    output: requiredString(values['out'], '--out'),
-    keyPath: requiredString(values['key'], '--key'),
-    certPath: requiredString(values['cert'], '--cert'),
+    name: COMMAND_SIGN,
+    input: requiredString(values[OPTION.in], FLAG.in),
+    output: requiredString(values[OPTION.out], FLAG.out),
+    keyPath: requiredString(values[OPTION.key], FLAG.key),
+    certPath: requiredString(values[OPTION.cert], FLAG.cert),
     ...(url !== undefined && caPath !== undefined && { timestamp: { url, caPath } }),
   };
 }
@@ -62,13 +64,13 @@ function parseVerify(args: string[]): CommandLine {
     strict: true,
     allowPositionals: false,
   });
-  if (values['help']) {
-    return { name: 'help' };
+  if (values[OPTION.help]) {
+    return { name: COMMAND_HELP };
   }
-  const tsaCaPath = optionalString(values['tsa-ca'], '--tsa-ca');
+  const tsaCaPath = optionalString(values[OPTION.tsaCa], FLAG.tsaCa);
   return {
-    name: 'verify',
-    input: requiredString(values['in'], '--in'),
+    name: COMMAND_VERIFY,
+    input: requiredString(values[OPTION.in], FLAG.in),
     ...(tsaCaPath !== undefined && { tsaCaPath }),
   };
 }
@@ -76,7 +78,7 @@ function parseVerify(args: string[]): CommandLine {
 export function parseCommandLine(argv: string[]): CommandLine {
   const [name, ...rest] = argv;
   if (name === undefined || name === COMMAND_HELP || name === HELP_FLAG) {
-    return { name: 'help' };
+    return { name: COMMAND_HELP };
   }
   if (name === COMMAND_SIGN) {
     return parseSign(rest);

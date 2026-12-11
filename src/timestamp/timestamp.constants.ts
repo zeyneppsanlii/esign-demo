@@ -46,3 +46,9 @@ export const SIGNATURE_KEY_TYPES: Record<string, string> = {
   [ECDSA_WITH_SHA384]: 'ec',
   [ECDSA_WITH_SHA512]: 'ec',
 };
+
+export const PROTOCOL = { http: 'http:', https: 'https:' } as const;
+export const HEADER = { contentLength: 'content-length', contentType: 'content-type' } as const;
+export const HTTP_METHOD_POST = 'POST';
+export const REDIRECT_POLICY = 'error';
+export const MEDIA_TYPE_PARAMETER_SEPARATOR = ';';

@@ -1,3 +1,5 @@
+import { EXCLUSIVE_CREATE_FLAG, SUPPORTED_KEY_TYPE } from '../../src/shared.constants.ts';
+
 const HOURS_PER_DAY = 24;
 const MINUTES_PER_HOUR = 60;
 const SECONDS_PER_MINUTE = 60;
@@ -21,3 +23,20 @@ export const KEY_FILE_NAME = 'key.pem';
 export const CERT_FILE_NAME = 'cert.pem';
 export const PRIVATE_FILE_MODE = 0o600;
 export const PRIVATE_DIRECTORY_MODE = 0o700;
+
+export const KEY_PAIR_TYPE = SUPPORTED_KEY_TYPE;
+export const PUBLIC_KEY_TYPE = 'spki';
+export const PRIVATE_KEY_TYPE = 'pkcs8';
+export const KEY_FORMAT = 'pem';
+export const WRITE_FLAG = EXCLUSIVE_CREATE_FLAG;
+
+export const CERTIFICATE_FIELD = {
+  commonName: 'commonName',
+  organizationName: 'organizationName',
+} as const;
+
+export const CERTIFICATE_EXTENSION = {
+  basicConstraints: 'basicConstraints',
+  keyUsage: 'keyUsage',
+  subjectKeyIdentifier: 'subjectKeyIdentifier',
+} as const;

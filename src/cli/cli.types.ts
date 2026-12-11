@@ -55,6 +55,12 @@ export interface VerifyOutcome {
   ok: boolean;
 }
 
+export interface BoundedReadRequest {
+  path: string;
+  maxBytes: number;
+  tooLargeMessage: string;
+}
+
 export interface ResolveCommand {
   base: string;
   target: string;

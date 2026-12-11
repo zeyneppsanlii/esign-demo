@@ -18,20 +18,39 @@ export const PARENT_SEGMENT = '..';
 export const LEVEL_BASIC = 'PAdES-B-B';
 export const LEVEL_TIMESTAMP = 'PAdES-B-T';
 
+export const OPTION = {
+  in: 'in',
+  out: 'out',
+  key: 'key',
+  cert: 'cert',
+  tsaUrl: 'tsa-url',
+  tsaCa: 'tsa-ca',
+  help: 'help',
+} as const;
+
+export const FLAG = {
+  in: `--${OPTION.in}`,
+  out: `--${OPTION.out}`,
+  key: `--${OPTION.key}`,
+  cert: `--${OPTION.cert}`,
+  tsaUrl: `--${OPTION.tsaUrl}`,
+  tsaCa: `--${OPTION.tsaCa}`,
+} as const;
+
 export const SIGN_OPTIONS: ParseArgsOptionsConfig = {
-  in: { type: 'string' },
-  out: { type: 'string' },
-  key: { type: 'string' },
-  cert: { type: 'string' },
-  'tsa-url': { type: 'string' },
-  'tsa-ca': { type: 'string' },
-  help: { type: 'boolean' },
+  [OPTION.in]: { type: 'string' },
+  [OPTION.out]: { type: 'string' },
+  [OPTION.key]: { type: 'string' },
+  [OPTION.cert]: { type: 'string' },
+  [OPTION.tsaUrl]: { type: 'string' },
+  [OPTION.tsaCa]: { type: 'string' },
+  [OPTION.help]: { type: 'boolean' },
 };
 
 export const VERIFY_OPTIONS: ParseArgsOptionsConfig = {
-  in: { type: 'string' },
-  'tsa-ca': { type: 'string' },
-  help: { type: 'boolean' },
+  [OPTION.in]: { type: 'string' },
+  [OPTION.tsaCa]: { type: 'string' },
+  [OPTION.help]: { type: 'boolean' },
 };
 
 export const HELP_TEXT = [
@@ -55,3 +74,35 @@ export const CHECK_LABELS: [keyof VerificationChecks, string][] = [
   ['signingCertificateIsBound', 'certificate is bound'],
   ['algorithmsAccepted', 'algorithms accepted (SHA-256, RSA)'],
 ];
+
+export const TIMESTAMP_KIND = {
+  absent: 'absent',
+  unchecked: 'unchecked',
+  valid: 'valid',
+  invalid: 'invalid',
+} as const;
+
+export const REPORT_LABEL = {
+  file: 'File',
+  signature: 'Signature',
+  signer: 'Signer',
+  certificate: 'Certificate',
+  timestamp: 'Timestamp',
+  result: 'Result',
+} as const;
+
+export const REPORT_TEXT = {
+  none: 'none',
+  notChecked: `present, not checked (add ${FLAG.tsaCa})`,
+  valid: 'VALID',
+  notValid: 'NOT VALID',
+  yes: 'yes',
+  no: 'NO',
+  ok: 'OK',
+  failed: 'FAILED',
+  selfSigned: 'self-signed, not trusted (expected for a test certificate)',
+} as const;
+
+export const LEADER_CHARACTER = '.';
+export const NULL_CHARACTER = '\0';
+export const UNEXPECTED_ERROR_MESSAGE = 'Unexpected error.';

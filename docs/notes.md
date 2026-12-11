@@ -139,11 +139,24 @@ Replaces earlier mentions of placeholder-plain.
 
 ## Open ideas (not done)
 
-- Magic values: `pkijs` exports `id_ContentType_Data`, `id_ContentType_SignedData` and `id_eContentType_TSTInfo`. Consider using them in `src/shared.oids.ts` (with a test that pins the values), and grouping the signed/unsigned attribute types in an `as const` object. Avoid `enum`: Node's type stripping does not support it and `scripts/` relies on that.
 - Types folder: `*.types.ts` files sit next to their modules. Revisit if `src` grows crowded after the timestamp and verification modules.
-- `pdfsig` check is still missing (`brew install poppler`).
-- CLI command names (owner's note): `main.ts` compares `command.name` with string literals, and the same names are written both in `cli.types.ts` and `cli.constants.ts`. The union type should reject a misspelled comparison; the open point is a single source (for example deriving the types from the constants, or a command map).
 - CLI option names (owner's note): `values['tsa-url']` and similar are not checked by the compiler, because the option lists are typed as the general `ParseArgsOptionsConfig`. Look at `satisfies` or `as const` to keep the literal names.
+
+## Refactor plan: literals and readability (approved 2026-12-11, before v1.1.0)
+
+Branch: `feature/refactor-literals` from `development`. Test first, all 201 tests stay green, no change in outward behavior (status codes, messages, CLI output).
+
+1. (done 2026-12-11) Inline fixed strings become named constants: encodings (`'latin1'`, `'hex'`, `'utf8'`), URL protocols (`'http:'`, `'https:'`), key formats in `scripts/lib/testIdentity.ts`, the `'\0'` check, `'invalid'`. The duplicated text "The PDF is too large (limit: 10 MiB)." (`shared.guards.ts`, `cli/files.ts`) lives in one constant built from `MAX_PDF_BYTES`. Then extend the ESLint rule so inline fixed strings are caught like numbers (CLAUDE.md already says "numbers and fixed strings"). The rule allows `typeof`/`in` checks, import paths, property keys and error-constructor messages.
+1b. (done 2026-12-11) `cli/files.ts`: `readText` and `readPdfFile` repeat the same existing-file, size check, read sequence. One helper `readBoundedFile({ path, maxBytes, tooLargeMessage })` does the bounded read from disk; `toPdfBytes` stays the only `PdfBytes` producer (its size check is still needed for the API, which has no file). The request type goes to `cli.types.ts`.
+2. `STATUS` and `ERROR_CODES` become one `HTTP_ERRORS` table (`as const`, status and code paired, per RFC 9110), so a wrong pair does not compile. `invalid_input` and `bad_request` both use 400, so both stay as entries.
+3. `isClientError` and `isServerError` replace `CLIENT_ERROR_FLOOR` and `SERVER_ERROR_FLOOR` in `errorHandling.ts`.
+4. CLI command names come from one `COMMANDS` object (`as const`); the `CommandLine` types derive from it. Option names (`'tsa-url'`, ...) stay compiler-checked with `satisfies` on the option lists.
+5. Self-documenting expressions: named booleans instead of long conditions (for example `hasUrlWithoutCa` in `commandLine.ts`), file by file.
+
+Decisions:
+- OID values stay as our own constants in `src/shared.oids.ts` (not imported from pkijs). They are fixed by standards, and independent constants let a test cross-check them against pkijs. The earlier idea "take them from pkijs" is dropped. Grouping them in an `as const` object stays optional; no `enum`.
+- Dropped as over-engineering (considered 2026-12-11): Value Object types with behavior (`HttpStatus`, `Port`, `Oid`). The existing branded types (`Passphrase`, `PdfBytes`) and guards are enough for now. Revisit if validation rules for these values start to repeat. A shared HTTP status library (for example `http-status-codes`) is also not added: only 7 codes, and a new dependency is not worth it.
+- Not done: RFC 9457 problem-details error body (`application/problem+json`). It changes the API response, so it would be a new feature and needs approval first.
 
 ## Step 3 (done): verification
 

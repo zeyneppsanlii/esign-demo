@@ -1,7 +1,13 @@
 import type { Request, Response } from 'express';
 import { toPdfBytes } from '../shared.guards.ts';
 import { verifyPdf } from '../verification/verifyPdf.ts';
-import { ERROR_CODES, NOTICE, PDF_CONTENT_TYPE, STATUS } from './api.constants.ts';
+import {
+  ERROR_CODES,
+  NOTICE,
+  PDF_CONTENT_TYPE,
+  STATUS,
+  TIMESTAMP_PRESENCE,
+} from './api.constants.ts';
 import type { VerifyResponseBody } from './api.types.ts';
 import { HttpError } from './httpError.ts';
 import type { VerificationReport } from '../verification/verification.types.ts';
@@ -18,7 +24,10 @@ function toResponseBody(report: VerificationReport): VerifyResponseBody {
       validFrom: certificate.validFrom.toISOString(),
       validTo: certificate.validTo.toISOString(),
     },
-    timestamp: report.signature.timestampToken === undefined ? 'none' : 'present-not-checked',
+    timestamp:
+      report.signature.timestampToken === undefined
+        ? TIMESTAMP_PRESENCE.none
+        : TIMESTAMP_PRESENCE.presentNotChecked,
     notice: NOTICE,
   };
 }

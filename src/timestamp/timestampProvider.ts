@@ -1,3 +1,4 @@
+import { LIST_SEPARATOR } from '../shared.constants.ts';
 import type { TimestampProvider } from '../shared.types.ts';
 import { DEFAULT_TIMEOUT_MS } from './timestamp.constants.ts';
 import type { CreateTimestampProviderCommand } from './timestamp.types.ts';
@@ -27,7 +28,7 @@ export function createTimestampProvider({
       const failed = Object.entries(checks)
         .filter(([, passed]) => !passed)
         .map(([name]) => name);
-      throw new Error(`The timestamp token was rejected: ${failed.join(', ')}.`);
+      throw new Error(`The timestamp token was rejected: ${failed.join(LIST_SEPARATOR)}.`);
     }
     return token;
   };

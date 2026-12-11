@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import * as asn1js from 'asn1js';
 import * as pkijs from 'pkijs';
+import { ENCODING } from '../shared.constants.ts';
 import { sha256 } from '../shared.crypto.ts';
 import { SHA256 } from '../shared.oids.ts';
 import {
@@ -34,7 +35,7 @@ export function buildTimestampRequest({
   });
   return {
     der: Buffer.from(request.toSchema().toBER()),
-    nonce: BigInt(`0x${nonceBytes.toString('hex')}`),
+    nonce: BigInt(`0x${nonceBytes.toString(ENCODING.hex)}`),
     imprint,
   };
 }

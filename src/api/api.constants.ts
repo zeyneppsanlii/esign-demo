@@ -51,3 +51,21 @@ export const NOTICE =
   'Test service. Self-signed certificates are expected to be untrusted. This is not a qualified electronic signature.';
 
 export const API_VERSION = '1.0.0';
+
+export const TRUST_PROXY_SETTING = 'trust proxy';
+export const RATE_LIMIT_HEADER_STANDARD = 'draft-7';
+export const HEALTH_BODY = { status: 'ok' };
+export const HTTP_ERROR_NAME = 'HttpError';
+export const SHUTDOWN_SIGNALS = ['SIGTERM', 'SIGINT'] as const;
+
+export const TIMESTAMP_PRESENCE = {
+  none: 'none',
+  presentNotChecked: 'present-not-checked',
+} as const;
+
+export const ERROR_MESSAGES = {
+  rateLimited: 'Too many requests. Try again in a minute.',
+  notFound: 'No such address.',
+  unreadableRequest: 'The request could not be read.',
+  internal: 'Internal error.',
+};

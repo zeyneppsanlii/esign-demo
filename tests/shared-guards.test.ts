@@ -1,4 +1,4 @@
-import { MAX_PDF_BYTES } from '../src/shared.constants.ts';
+import { MAX_PDF_BYTES, PDF_TOO_LARGE_MESSAGE } from '../src/shared.constants.ts';
 import {
   toCertificatePem,
   toPassphrase,
@@ -37,5 +37,11 @@ describe('toPdfBytes', () => {
   it('rejects files over the size limit', () => {
     const huge = Buffer.concat([Buffer.from('%PDF-'), Buffer.alloc(MAX_PDF_BYTES)]);
     expect(() => toPdfBytes(huge)).toThrow(/too large/);
+  });
+
+  it('uses one size message, stating the limit in MiB', () => {
+    const huge = Buffer.concat([Buffer.from('%PDF-'), Buffer.alloc(MAX_PDF_BYTES)]);
+    expect(PDF_TOO_LARGE_MESSAGE).toBe('The PDF is too large (limit: 10 MiB).');
+    expect(() => toPdfBytes(huge)).toThrow(PDF_TOO_LARGE_MESSAGE);
   });
 });

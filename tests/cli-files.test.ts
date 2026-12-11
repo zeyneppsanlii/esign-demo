@@ -1,8 +1,15 @@
 import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { assertWritable, readPdfFile, writeNewFile } from '../src/cli/files.ts';
-import { MAX_PDF_BYTES } from '../src/shared.constants.ts';
+import { MAX_TEXT_FILE_BYTES } from '../src/cli/cli.constants.ts';
+import {
+  assertWritable,
+  readCertificateFile,
+  readPdfFile,
+  readPrivateKeyFile,
+  writeNewFile,
+} from '../src/cli/files.ts';
+import { MAX_PDF_BYTES, PDF_TOO_LARGE_MESSAGE } from '../src/shared.constants.ts';
 
 let root: string;
 let workDirectory: string;
@@ -20,6 +27,7 @@ beforeAll(() => {
     join(workDirectory, 'huge.pdf'),
     Buffer.concat([Buffer.from('%PDF-'), Buffer.alloc(MAX_PDF_BYTES)]),
   );
+  writeFileSync(join(workDirectory, 'big.pem'), Buffer.alloc(MAX_TEXT_FILE_BYTES + 1));
   symlinkSync(join(root, 'outside.pdf'), join(workDirectory, 'link.pdf'));
   process.chdir(workDirectory);
 });
@@ -39,7 +47,7 @@ describe('readPdfFile', () => {
   });
 
   it('rejects a file over the size limit', () => {
-    expect(() => readPdfFile({ path: 'huge.pdf' })).toThrow(/too large/);
+    expect(() => readPdfFile({ path: 'huge.pdf' })).toThrow(PDF_TOO_LARGE_MESSAGE);
   });
 
   it('rejects traversal and symbolic links that leave the working directory', () => {
@@ -49,6 +57,19 @@ describe('readPdfFile', () => {
 
   it('reports a missing file clearly', () => {
     expect(() => readPdfFile({ path: 'missing.pdf' })).toThrow(/does not exist/);
+  });
+});
+
+describe('reading key and certificate files', () => {
+  it('rejects a file over the text size limit before reading it', () => {
+    expect(() => readPrivateKeyFile({ path: 'big.pem' })).toThrow(/too large/);
+    expect(() => readCertificateFile({ path: 'big.pem' })).toThrow(/too large/);
+  });
+
+  it('rejects traversal outside the working directory', () => {
+    expect(() => readPrivateKeyFile({ path: '../outside.pdf' })).toThrow(
+      /inside the working directory/,
+    );
   });
 });
 

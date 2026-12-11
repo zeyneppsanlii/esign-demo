@@ -16,3 +16,11 @@ export const DER_SET_TAG = CONSTRUCTED_BIT | SET_TAG_NUMBER;
 export const HASH_ALGORITHM_NAME = 'sha256';
 export const SUPPORTED_KEY_TYPE = 'rsa';
 export const HEX_CHARACTERS_PER_BYTE = 2;
+
+export const ENCODING = { hex: 'hex', latin1: 'latin1', utf8: 'utf8' } as const;
+export const EXCLUSIVE_CREATE_FLAG = 'wx';
+export const EMPTY_STRING = '';
+export const LIST_SEPARATOR = ', ';
+export const LINE_BREAK = '\n';
+export const USER_INPUT_ERROR_NAME = 'UserInputError';
+export const PDF_TOO_LARGE_MESSAGE = `The PDF is too large (limit: ${String(MAX_PDF_BYTES / MEBIBYTE)} MiB).`;

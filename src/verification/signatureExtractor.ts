@@ -1,6 +1,6 @@
 import * as asn1js from 'asn1js';
 import { UserInputError } from '../shared.errors.ts';
-import { HEX_CHARACTERS_PER_BYTE } from '../shared.constants.ts';
+import { ENCODING, HEX_CHARACTERS_PER_BYTE } from '../shared.constants.ts';
 import {
   BYTE_RANGE_LENGTH,
   BYTE_RANGE_PATTERN,
@@ -14,7 +14,7 @@ function isByteRange(values: number[]): values is [number, number, number, numbe
 }
 
 export function extractSignature({ pdf }: VerifyPdfCommand): ExtractedSignature {
-  const matches = [...pdf.toString('latin1').matchAll(BYTE_RANGE_PATTERN)];
+  const matches = [...pdf.toString(ENCODING.latin1).matchAll(BYTE_RANGE_PATTERN)];
   const [match] = matches;
   if (!match) {
     throw new UserInputError('The PDF contains no signature.');
@@ -30,12 +30,12 @@ export function extractSignature({ pdf }: VerifyPdfCommand): ExtractedSignature 
   const byteRange: ByteRange = numbers;
   const [start, length1, offset2, length2] = byteRange;
 
-  const hex = CONTENTS_PATTERN.exec(pdf.subarray(length1, offset2).toString('latin1'))?.[1];
+  const hex = CONTENTS_PATTERN.exec(pdf.subarray(length1, offset2).toString(ENCODING.latin1))?.[1];
   if (hex === undefined || hex.length % HEX_CHARACTERS_PER_BYTE !== 0) {
     throw new UserInputError('The /Contents entry is malformed.');
   }
 
-  const padded = Buffer.from(hex, 'hex');
+  const padded = Buffer.from(hex, ENCODING.hex);
   const { offset } = asn1js.fromBER(padded);
   if (offset <= 0) {
     throw new UserInputError('The signature is not valid DER.');

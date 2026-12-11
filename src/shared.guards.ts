@@ -2,6 +2,7 @@ import {
   CERTIFICATE_PEM_HEADER,
   MAX_PDF_BYTES,
   PDF_HEADER,
+  PDF_TOO_LARGE_MESSAGE,
   PRIVATE_KEY_PEM_HEADER,
 } from './shared.constants.ts';
 import { UserInputError } from './shared.errors.ts';
@@ -46,7 +47,7 @@ export function toCertificatePem(value: string): CertificatePem {
 
 export function toPdfBytes(value: Buffer): PdfBytes {
   if (value.length > MAX_PDF_BYTES) {
-    throw new UserInputError('The PDF is too large (limit: 10 MiB).');
+    throw new UserInputError(PDF_TOO_LARGE_MESSAGE);
   }
   if (!hasPdfHeader(value)) {
     throw new UserInputError('The input is not a PDF (missing %PDF- header).');

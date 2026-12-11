@@ -162,7 +162,7 @@ tests/            Jest suites, plus helpers (OpenSSL-based test TSA, local TSA s
 
 - Signing, timestamp and verification are separate modules that never import each other (an ESLint rule enforces it). The CLI connects them, so adding a trust chain, B-LT or a workflow later means changing the glue, not the modules.
 - Layers: the CLI and the API only handle input and output; business logic stays in the modules; file, network and PDF-library access sit in small adapter files.
-- Code standards, enforced by ESLint: types only in `*.types.ts` files, one parameter object for multi-argument functions, branded types for secrets and PDFs, no `any`, no type assertions, no `try/catch` in business logic, no magic numbers, no comments.
+- Code standards, enforced by ESLint: types only in `*.types.ts` files, one parameter object for multi-argument functions, branded types for secrets and PDFs, no `any`, no type assertions, no `try/catch` in business logic, no magic numbers or inline fixed strings, no comments.
 - Libraries: `@signpdf/signpdf` and `@signpdf/placeholder-pdf-lib` (placeholder and `/ByteRange` handling), `pkijs` and `asn1js` (CMS and RFC 3161 structures), `pdf-lib`, `node:crypto` (hashing, signing, randomness), `express`, `helmet`, `express-rate-limit` and `swagger-ui-express` (API only). `node-forge` is used only to generate the test certificate. The ready-made `@signpdf/signer-p12` is not used because its output does not meet PAdES baseline rules (it adds `signing-time` and lacks signing-certificate-v2).
 
 ## Security measures

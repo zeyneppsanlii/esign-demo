@@ -4,6 +4,7 @@ import {
   PDF_BODY_LIMIT_BYTES,
   CLIENT_ERROR_FLOOR,
   ERROR_CODES,
+  ERROR_MESSAGES,
   SERVER_ERROR_FLOOR,
   STATUS,
 } from './api.constants.ts';
@@ -37,13 +38,13 @@ function describeError(error: unknown): HttpErrorDetails {
     return {
       status: STATUS.badRequest,
       code: ERROR_CODES.badRequest,
-      message: 'The request could not be read.',
+      message: ERROR_MESSAGES.unreadableRequest,
     };
   }
   return {
     status: STATUS.internalError,
     code: ERROR_CODES.internalError,
-    message: 'Internal error.',
+    message: ERROR_MESSAGES.internal,
   };
 }
 

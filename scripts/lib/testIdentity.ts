@@ -2,22 +2,30 @@ import { generateKeyPairSync, randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import forge from 'node-forge';
+import { ENCODING } from '../../src/shared.constants.ts';
 import { toCertificatePem, toPrivateKeyPem } from '../../src/shared.guards.ts';
 import {
   CERT_FILE_NAME,
   CERTIFICATE_COMMON_NAME,
+  CERTIFICATE_EXTENSION,
+  CERTIFICATE_FIELD,
   CERTIFICATE_ORGANIZATION,
   CERTIFICATE_VALIDITY_DAYS,
   KEY_ENCRYPTION_CIPHER,
   KEY_FILE_NAME,
+  KEY_FORMAT,
+  KEY_PAIR_TYPE,
   MIN_PASSPHRASE_LENGTH,
   MS_PER_DAY,
   PRIVATE_DIRECTORY_MODE,
   PRIVATE_FILE_MODE,
+  PRIVATE_KEY_TYPE,
+  PUBLIC_KEY_TYPE,
   RSA_MODULUS_BITS,
   SERIAL_BYTES,
   SERIAL_HIGH_BYTE_FLAG,
   SERIAL_HIGH_BYTE_MASK,
+  WRITE_FLAG,
 } from './testIdentity.constants.ts';
 import type {
   CreateTestIdentityCommand,
@@ -30,44 +38,54 @@ export function createTestIdentity({ passphrase }: CreateTestIdentityCommand): T
     throw new Error(`Passphrase must be at least ${String(MIN_PASSPHRASE_LENGTH)} characters.`);
   }
 
-  const { publicKey, privateKey } = generateKeyPairSync('rsa', {
+  const { publicKey, privateKey } = generateKeyPairSync(KEY_PAIR_TYPE, {
     modulusLength: RSA_MODULUS_BITS,
   });
 
   const cert = forge.pki.createCertificate();
   cert.publicKey = forge.pki.publicKeyFromPem(
-    publicKey.export({ type: 'spki', format: 'pem' }).toString(),
+    publicKey.export({ type: PUBLIC_KEY_TYPE, format: KEY_FORMAT }).toString(),
   );
 
   const serial = randomBytes(SERIAL_BYTES);
   serial.writeUInt8((serial.readUInt8(0) & SERIAL_HIGH_BYTE_MASK) | SERIAL_HIGH_BYTE_FLAG, 0);
-  cert.serialNumber = serial.toString('hex');
+  cert.serialNumber = serial.toString(ENCODING.hex);
 
   const now = new Date();
   cert.validity.notBefore = now;
   cert.validity.notAfter = new Date(now.getTime() + CERTIFICATE_VALIDITY_DAYS * MS_PER_DAY);
 
   const name = [
-    { name: 'commonName', value: CERTIFICATE_COMMON_NAME },
-    { name: 'organizationName', value: CERTIFICATE_ORGANIZATION },
+    { name: CERTIFICATE_FIELD.commonName, value: CERTIFICATE_COMMON_NAME },
+    { name: CERTIFICATE_FIELD.organizationName, value: CERTIFICATE_ORGANIZATION },
   ];
   cert.setSubject(name);
   cert.setIssuer(name);
   cert.setExtensions([
-    { name: 'basicConstraints', cA: false, critical: true },
-    { name: 'keyUsage', digitalSignature: true, nonRepudiation: true, critical: true },
-    { name: 'subjectKeyIdentifier' },
+    { name: CERTIFICATE_EXTENSION.basicConstraints, cA: false, critical: true },
+    {
+      name: CERTIFICATE_EXTENSION.keyUsage,
+      digitalSignature: true,
+      nonRepudiation: true,
+      critical: true,
+    },
+    { name: CERTIFICATE_EXTENSION.subjectKeyIdentifier },
   ]);
 
   const signingKey = forge.pki.privateKeyFromPem(
-    privateKey.export({ type: 'pkcs8', format: 'pem' }).toString(),
+    privateKey.export({ type: PRIVATE_KEY_TYPE, format: KEY_FORMAT }).toString(),
   );
   cert.sign(signingKey, forge.md.sha256.create());
 
   return {
     keyPem: toPrivateKeyPem(
       privateKey
-        .export({ type: 'pkcs8', format: 'pem', cipher: KEY_ENCRYPTION_CIPHER, passphrase })
+        .export({
+          type: PRIVATE_KEY_TYPE,
+          format: KEY_FORMAT,
+          cipher: KEY_ENCRYPTION_CIPHER,
+          passphrase,
+        })
         .toString(),
     ),
     certPem: toCertificatePem(forge.pki.certificateToPem(cert)),
@@ -83,6 +101,6 @@ export function writeTestIdentity({ directory, passphrase }: WriteTestIdentityCo
 
   const { keyPem, certPem } = createTestIdentity({ passphrase });
   mkdirSync(directory, { recursive: true, mode: PRIVATE_DIRECTORY_MODE });
-  writeFileSync(keyPath, keyPem, { flag: 'wx', mode: PRIVATE_FILE_MODE });
-  writeFileSync(certPath, certPem, { flag: 'wx' });
+  writeFileSync(keyPath, keyPem, { flag: WRITE_FLAG, mode: PRIVATE_FILE_MODE });
+  writeFileSync(certPath, certPem, { flag: WRITE_FLAG });
 }
