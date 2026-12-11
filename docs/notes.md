@@ -227,7 +227,7 @@ Decisions:
 - v2.0.0 (proposal only): database, login and ownership checks, job queue, small web panel. `CLAUDE.md` currently marks database and UI as out of scope.
 - Deployment is paused. The v1.0.0 tag has no Docker files; adding them later means tagging a v1.0.x patch before or apart from newer features.
 
-## DSS validation (v1.1.0): research and plan (2026-12-03, approved; D0 done)
+## DSS validation (v1.1.0): research and plan (2026-12-03, approved; D0 and D1 done)
 
 Research (DSS documentation page, only partly read, and https://github.com/esig/dss):
 - Latest version seen: 6.5.1. BOM `eu.europa.ec.joinup.sd-dss:dss-bom:6.5.1`, published on Maven Central. Run: Java 8+, build: Java 11+. License LGPL-2.1.
@@ -245,3 +245,12 @@ Plan (one step at a time, test first):
 - D4: compare with `npm run verify` and pdfsig, README, audit of Java dependencies (method to be decided), release v1.1.0.
 
 Decisions proposed: command line program (no HTTP), Maven, Java 21, no EU trusted lists and no online revocation, test fixtures generated locally by the Node commands and never committed.
+
+D1 (done 2026-12-11): `dss-validator/` Maven project, groupId `esign.demo`, artifactId `dss-validator`, package `esign.demo.validator`.
+- Versions checked on Maven Central (`repo1.maven.org` metadata), `central.sonatype.com` and the GitHub releases page of `esig/dss`: DSS 6.5.1 (stable, 2026-10-14; 6.5 on 2026-08-28), JUnit Jupiter 6.1.3 (needs Java 17+, docs.junit.org), maven-compiler-plugin 3.16.0 (4.0.0 is still beta), maven-surefire-plugin 3.6.1, slf4j-simple 2.0.20 (test only). Machine: Node 24.23.0, Temurin 21.0.12.1, Maven 3.10.2.
+- `pom.xml` imports `dss-bom` so DSS module versions are set in one place. Dependencies: `dss-pades-pdfbox`, `dss-validation`, `dss-utils-apache-commons` (DSS needs one utils implementation on the classpath; `Utils.toHex` in the smoke test proves it).
+- `DssSmokeTest` (4 tests): DSS digest equals the JDK digest, `Utils` works, `InMemoryDocument` keeps its bytes, `CommonCertificateVerifier` can be created. Red first (DSS packages missing), then green after adding the dependencies. The API names used were right on the first compile.
+- Run: `export JAVA_HOME=$(/usr/libexec/java_home -v 21)` then `cd dss-validator && mvn test`.
+- Harmless warning "I/O error reading dependency state ... target/classes" while `src/main` does not exist yet; expected to disappear in D2.
+- `dss-policy-jaxb` was not needed for D1; check in D2 when a report is produced.
+- `.gitignore` now has `dss-validator/target/`.

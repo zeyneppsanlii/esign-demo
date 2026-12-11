@@ -1,5 +1,6 @@
 node_modules/
 dist/
+dss-validator/target/
 coverage/
 .DS_Store
 
