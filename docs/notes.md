@@ -140,7 +140,6 @@ Replaces earlier mentions of placeholder-plain.
 ## Open ideas (not done)
 
 - Types folder: `*.types.ts` files sit next to their modules. Revisit if `src` grows crowded after the timestamp and verification modules.
-- CLI option names (owner's note): `values['tsa-url']` and similar are not checked by the compiler, because the option lists are typed as the general `ParseArgsOptionsConfig`. Look at `satisfies` or `as const` to keep the literal names.
 
 ## Refactor plan: literals and readability (approved 2026-12-11, before v1.1.0)
 
@@ -150,7 +149,7 @@ Branch: `feature/refactor-literals` from `development`. Test first, all 201 test
 1b. (done 2026-12-11) `cli/files.ts`: `readText` and `readPdfFile` repeat the same existing-file, size check, read sequence. One helper `readBoundedFile({ path, maxBytes, tooLargeMessage })` does the bounded read from disk; `toPdfBytes` stays the only `PdfBytes` producer (its size check is still needed for the API, which has no file). The request type goes to `cli.types.ts`.
 2. (done 2026-12-11) `STATUS` and `ERROR_CODES` become one `HTTP_ERRORS` table (`as const`, status and code paired, per RFC 9110), so a wrong pair does not compile. `invalid_input` and `bad_request` both use 400, so both stay as entries.
 3. (done 2026-12-11) `isClientError` (in `src/api/httpStatus.ts`) replaces the two floor constants in `errorHandling.ts`. `isServerError` was left out: nothing would call it.
-4. CLI command names come from one `COMMANDS` object (`as const`); the `CommandLine` types derive from it. Option names (`'tsa-url'`, ...) stay compiler-checked with `satisfies` on the option lists.
+4. (done 2026-12-11) CLI command names come from one `COMMANDS` object (`as const`); the `CommandLine` types derive from it. Option names (`'tsa-url'`, ...) stay compiler-checked with `satisfies` on the option lists.
 5. Self-documenting expressions: named booleans instead of long conditions (for example `hasUrlWithoutCa` in `commandLine.ts`), file by file.
 
 Decisions:

@@ -2,9 +2,7 @@ import type { ParseArgsOptionsConfig } from 'node:util';
 import { KIBIBYTE } from '../shared.constants.ts';
 import type { VerificationChecks } from '../verification/verification.types.ts';
 
-export const COMMAND_SIGN = 'sign';
-export const COMMAND_VERIFY = 'verify';
-export const COMMAND_HELP = 'help';
+export const COMMANDS = { sign: 'sign', verify: 'verify', help: 'help' } as const;
 export const HELP_FLAG = '--help';
 
 export const ARGV_OFFSET = 2;
@@ -37,7 +35,7 @@ export const FLAG = {
   tsaCa: `--${OPTION.tsaCa}`,
 } as const;
 
-export const SIGN_OPTIONS: ParseArgsOptionsConfig = {
+export const SIGN_OPTIONS = {
   [OPTION.in]: { type: 'string' },
   [OPTION.out]: { type: 'string' },
   [OPTION.key]: { type: 'string' },
@@ -45,13 +43,13 @@ export const SIGN_OPTIONS: ParseArgsOptionsConfig = {
   [OPTION.tsaUrl]: { type: 'string' },
   [OPTION.tsaCa]: { type: 'string' },
   [OPTION.help]: { type: 'boolean' },
-};
+} satisfies ParseArgsOptionsConfig;
 
-export const VERIFY_OPTIONS: ParseArgsOptionsConfig = {
+export const VERIFY_OPTIONS = {
   [OPTION.in]: { type: 'string' },
   [OPTION.tsaCa]: { type: 'string' },
   [OPTION.help]: { type: 'boolean' },
-};
+} satisfies ParseArgsOptionsConfig;
 
 export const HELP_TEXT = [
   'Usage:',

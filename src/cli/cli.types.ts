@@ -1,3 +1,4 @@
+import type { COMMANDS } from './cli.constants.ts';
 import type { TimestampInfo } from '../timestamp/timestamp.types.ts';
 import type { Passphrase } from '../shared.types.ts';
 import type { VerificationReport } from '../verification/verification.types.ts';
@@ -12,7 +13,7 @@ export interface TimestampSettings {
 }
 
 export interface SignCommand {
-  name: 'sign';
+  name: typeof COMMANDS.sign;
   input: string;
   output: string;
   keyPath: string;
@@ -21,13 +22,13 @@ export interface SignCommand {
 }
 
 export interface VerifyCommand {
-  name: 'verify';
+  name: typeof COMMANDS.verify;
   input: string;
   tsaCaPath?: string;
 }
 
 export interface HelpCommand {
-  name: 'help';
+  name: typeof COMMANDS.help;
 }
 
 export type CommandLine = SignCommand | VerifyCommand | HelpCommand;

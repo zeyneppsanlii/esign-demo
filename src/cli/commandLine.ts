@@ -1,8 +1,6 @@
 import { parseArgs } from 'node:util';
 import {
-  COMMAND_HELP,
-  COMMAND_SIGN,
-  COMMAND_VERIFY,
+  COMMANDS,
   FLAG,
   HELP_FLAG,
   OPTION,
@@ -37,7 +35,7 @@ function parseSign(args: string[]): CommandLine {
     allowPositionals: false,
   });
   if (values[OPTION.help]) {
-    return { name: COMMAND_HELP };
+    return { name: COMMANDS.help };
   }
   const url = optionalString(values[OPTION.tsaUrl], FLAG.tsaUrl);
   const caPath = optionalString(values[OPTION.tsaCa], FLAG.tsaCa);
@@ -48,7 +46,7 @@ function parseSign(args: string[]): CommandLine {
     throw new Error('--tsa-ca needs --tsa-url.');
   }
   return {
-    name: COMMAND_SIGN,
+    name: COMMANDS.sign,
     input: requiredString(values[OPTION.in], FLAG.in),
     output: requiredString(values[OPTION.out], FLAG.out),
     keyPath: requiredString(values[OPTION.key], FLAG.key),
@@ -65,11 +63,11 @@ function parseVerify(args: string[]): CommandLine {
     allowPositionals: false,
   });
   if (values[OPTION.help]) {
-    return { name: COMMAND_HELP };
+    return { name: COMMANDS.help };
   }
   const tsaCaPath = optionalString(values[OPTION.tsaCa], FLAG.tsaCa);
   return {
-    name: COMMAND_VERIFY,
+    name: COMMANDS.verify,
     input: requiredString(values[OPTION.in], FLAG.in),
     ...(tsaCaPath !== undefined && { tsaCaPath }),
   };
@@ -77,13 +75,13 @@ function parseVerify(args: string[]): CommandLine {
 
 export function parseCommandLine(argv: string[]): CommandLine {
   const [name, ...rest] = argv;
-  if (name === undefined || name === COMMAND_HELP || name === HELP_FLAG) {
-    return { name: COMMAND_HELP };
+  if (name === undefined || name === COMMANDS.help || name === HELP_FLAG) {
+    return { name: COMMANDS.help };
   }
-  if (name === COMMAND_SIGN) {
+  if (name === COMMANDS.sign) {
     return parseSign(rest);
   }
-  if (name === COMMAND_VERIFY) {
+  if (name === COMMANDS.verify) {
     return parseVerify(rest);
   }
   throw new Error(`Unknown command "${name}". Use sign, verify or help.`);

@@ -3,8 +3,7 @@ import { toPassphrase } from '../shared.guards.ts';
 import type { Passphrase } from '../shared.types.ts';
 import {
   ARGV_OFFSET,
-  COMMAND_HELP,
-  COMMAND_SIGN,
+  COMMANDS,
   EXIT_ERROR,
   EXIT_INVALID,
   EXIT_OK,
@@ -26,11 +25,11 @@ function readPassphrase(): Passphrase {
 
 async function execute(argv: string[]): Promise<number> {
   const command = parseCommandLine(argv);
-  if (command.name === COMMAND_HELP) {
+  if (command.name === COMMANDS.help) {
     console.log(HELP_TEXT);
     return EXIT_OK;
   }
-  if (command.name === COMMAND_SIGN) {
+  if (command.name === COMMANDS.sign) {
     console.log(formatSigned(await runSign({ command, passphrase: readPassphrase() })));
     return EXIT_OK;
   }
