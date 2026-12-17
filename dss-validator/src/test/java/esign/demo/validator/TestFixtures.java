@@ -25,17 +25,29 @@ final class TestFixtures {
   private TestFixtures() {}
 
   static DSSDocument signedPdf() {
-    return new InMemoryDocument(read(SIGNED_PDF));
+    return new InMemoryDocument(signedPdfBytes());
   }
 
   static DSSDocument unsignedPdf() {
-    return new InMemoryDocument(read(UNSIGNED_PDF));
+    return new InMemoryDocument(unsignedPdfBytes());
   }
 
   static DSSDocument tamperedSignedPdf() {
+    return new InMemoryDocument(tamperedSignedPdfBytes());
+  }
+
+  static byte[] signedPdfBytes() {
+    return read(SIGNED_PDF);
+  }
+
+  static byte[] unsignedPdfBytes() {
+    return read(UNSIGNED_PDF);
+  }
+
+  static byte[] tamperedSignedPdfBytes() {
     byte[] copy = read(SIGNED_PDF);
     copy[TAMPER_INDEX] ^= TAMPER_MASK;
-    return new InMemoryDocument(copy);
+    return copy;
   }
 
   static CertificateToken trustAnchor() {

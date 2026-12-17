@@ -227,7 +227,7 @@ Decisions:
 - v2.0.0 (proposal only): database, login and ownership checks, job queue, small web panel. `CLAUDE.md` currently marks database and UI as out of scope.
 - Deployment is paused. The v1.0.0 tag has no Docker files; adding them later means tagging a v1.0.x patch before or apart from newer features.
 
-## DSS validation (v1.1.0): research and plan (2026-12-03, approved; D0, D1, D2a and D2b done)
+## DSS validation (v1.1.0): research and plan (2026-12-03, approved; D0, D1, D2a, D2b and D2c done)
 
 Research (DSS documentation page, only partly read, and https://github.com/esig/dss):
 - Latest version seen: 6.5.1. BOM `eu.europa.ec.joinup.sd-dss:dss-bom:6.5.1`, published on Maven Central. Run: Java 8+, build: Java 11+. License LGPL-2.1.
@@ -267,3 +267,10 @@ D2b (done 2026-12-12): input checks, same rules as the Node CLI, in the adapter 
 - Why again in Java: it is a separate program that takes file paths from the user; it cannot rely on the Node checks.
 - A test found that a PEM-looking file with broken content threw DSS's own `DSSException`; fixed.
 - Tests build their files in JUnit `@TempDir` (including a 10 MiB file and a symbolic link), nothing is committed. Java: 22 tests green. Next: D2c (thin command line, exit codes 0/1/2).
+
+D2c (done 2026-12-12): thin command line. `Main` (only `System.exit`) calls `Cli.run(CliRequest)`, which parses (`CommandLineParser`, sealed `Command` = `Help` or `Validate`), reads the files (`InputFiles`), validates (`PdfValidator`) and prints (`ReportFormatter`). Options: `--in <pdf> --trust-cert <pem>`, `--help` (also with no arguments). Each option once, unknown options and missing values are errors.
+- Exit codes as in the Node CLI: 0 all signatures intact and valid, 1 at least one signature not intact or not valid, 2 any error (bad input, usage mistake, no signature in the PDF, unexpected error with a generic message). Result OK means intact and valid; the DSS indication (`TOTAL_PASSED`, ...) is printed as extra information, as the trust chain is not part of "valid" in the Node CLI either.
+- Output example for `samples/signed.pdf`: `Signature 1:  VALID`, `document unchanged: yes`, `signature is valid: yes`, `format: PAdES-BASELINE-B`, `DSS indication: TOTAL_PASSED`, `Result: OK`.
+- Checked by hand with `java -cp target/classes:<classpath> esign.demo.validator.Main ...` (classpath from `mvn dependency:build-classpath`): exit 0 for the signed file, 2 for an unsigned file, a path outside the directory and a missing option. Java: 35 tests green.
+- `dss-validator/run.sh` (added 2026-12-12, pulled forward from D4): compiles when needed, builds `target/classpath.txt` when it is missing or older than `pom.xml`, runs `Main` with the log level `error`, passes its arguments and exit code through. The current directory stays the caller's, so the path rule applies to where the command is started. macOS only (`/usr/libexec/java_home -v 21`). Checked by hand: signed file exit 0, tampered file exit 1, unsigned file exit 2, `--help` exit 0.
+- Open for D4: README section for the Java part, and finding out why `slf4j-simple` (test scope) ends up in the runtime classpath (`run.sh` silences DSS logs with `-Dorg.slf4j.simpleLogger.defaultLogLevel=error`).
