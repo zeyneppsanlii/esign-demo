@@ -227,7 +227,7 @@ Decisions:
 - v2.0.0 (proposal only): database, login and ownership checks, job queue, small web panel. `CLAUDE.md` currently marks database and UI as out of scope.
 - Deployment is paused. The v1.0.0 tag has no Docker files; adding them later means tagging a v1.0.x patch before or apart from newer features.
 
-## DSS validation (v1.1.0): research and plan (2026-12-03, approved; D0 and D1 done)
+## DSS validation (v1.1.0): research and plan (2026-12-03, approved; D0, D1 and D2a done)
 
 Research (DSS documentation page, only partly read, and https://github.com/esig/dss):
 - Latest version seen: 6.5.1. BOM `eu.europa.ec.joinup.sd-dss:dss-bom:6.5.1`, published on Maven Central. Run: Java 8+, build: Java 11+. License LGPL-2.1.
@@ -254,3 +254,10 @@ D1 (done 2026-12-11): `dss-validator/` Maven project, groupId `esign.demo`, arti
 - Harmless warning "I/O error reading dependency state ... target/classes" while `src/main` does not exist yet; expected to disappear in D2.
 - `dss-policy-jaxb` was not needed for D1; check in D2 when a report is produced.
 - `.gitignore` now has `dss-validator/target/`.
+
+D2a (done 2026-12-12): `PdfValidator.validate(ValidationRequest)` returns `ValidationOutcome` with one `SignatureOutcome(intact, valid, format, indication)` per signature. `OfflineVerifier` builds the `CertificateVerifier`: the test certificate is the only trust anchor.
+- DSS mapping: `SignatureWrapper.isSignatureIntact()` = document unchanged, `isSignatureValid()` = signature value valid, `getSignatureFormat()` = level, `SimpleReport.getIndication(id)` = overall result.
+- Found by the tests: `new CommonCertificateVerifier()` installs an online `DefaultAIASource` by default, so `setAIASource(null)` is needed to stay offline (`OfflineVerifierTest` pins OCSP, CRL and AIA as null). Extra modules needed: `dss-policy-jaxb` (default validation policy, else "Unable to load the policy") and `dss-cms-object` (CMS implementation; `dss-cms-stream` is the streaming alternative).
+- Observed for our self-signed test certificate as trust anchor, no revocation data: unchanged `samples/signed.pdf` gives `TOTAL_PASSED`, format `PAdES-BASELINE-B`; one byte changed (index 7, XOR 1, same as the Node tests) gives intact=false, valid=false, `TOTAL_FAILED`; unsigned `samples/sample.pdf` gives no signatures (empty list, no exception). `src/test/resources/simplelogger.properties` sets log level `error` (PDFBox warns about macOS system fonts).
+- Test files are never committed: tests read `../samples/` and `../certs/` made by `npm run gen:cert`, `gen:sample`, `sign`, and fail with a clear message if they are missing.
+- Next: D2b (input checks: `%PDF-` header, 10 MiB limit, path safety), D2c (thin command line with exit codes 0/1/2).
