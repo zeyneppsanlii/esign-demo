@@ -42,6 +42,10 @@ final class TestFixtures {
     return DSSUtils.loadCertificate(read(CERTIFICATE));
   }
 
+  static byte[] certificateBytes() {
+    return read(CERTIFICATE);
+  }
+
   private static byte[] read(Path path) {
     if (!Files.exists(path)) {
       throw new IllegalStateException(MISSING_FILE_MESSAGE.formatted(path));
