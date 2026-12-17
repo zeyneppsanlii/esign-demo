@@ -227,7 +227,7 @@ Decisions:
 - v2.0.0 (proposal only): database, login and ownership checks, job queue, small web panel. `CLAUDE.md` currently marks database and UI as out of scope.
 - Deployment is paused. The v1.0.0 tag has no Docker files; adding them later means tagging a v1.0.x patch before or apart from newer features.
 
-## DSS validation (v1.1.0): research and plan (2026-12-03, approved; D0, D1, D2 and D3a done)
+## DSS validation (v1.1.0): research and plan (2026-12-03, approved; D0, D1, D2 and D3 done)
 
 Research (DSS documentation page, only partly read, and https://github.com/esig/dss):
 - Latest version seen: 6.5.1. BOM `eu.europa.ec.joinup.sd-dss:dss-bom:6.5.1`, published on Maven Central. Run: Java 8+, build: Java 11+. License LGPL-2.1.
@@ -281,3 +281,11 @@ D3a (done 2026-12-17): timestamps in the validation core. `ValidationRequest` no
 - A changed document does not touch the timestamp (it covers the signature value, not the document): the test pins signature `intact=false` while the timestamp stays valid.
 - Known difference to Node: DSS keeps one pool of trusted certificates, so the TSA CA is also trusted for the signer chain; Node uses `--tsa-ca` only for the timestamp. To go in the README.
 - Test fixtures needed in `samples/` and `certs/`: `signed.pdf`, `signed-bt.pdf`, `sample.pdf`, `cert.pem`, `freetsa-ca.pem`. Java: 40 tests green. Next: D3b (`--tsa-ca` on the command line, `Timestamp:` line in the report, exit codes).
+
+D3b (done 2026-12-17): optional `--tsa-ca <pem>` on the Java command line. The certificate is read with the same input checks, added to the trust anchors, and turns the timestamp check on. Same rules as the Node CLI:
+- no timestamp in the PDF: `timestamp: none`;
+- timestamp present, no `--tsa-ca`: `present, not checked (add --tsa-ca)`, result not affected;
+- with `--tsa-ca`: `VALID <time>` when imprint matches, the TSA signature is valid and the chain is trusted; otherwise `NOT VALID (<failed checks>)` (`message imprint`, `TSA signature`, `TSA trust`) and the result is `FAILED`, exit 1.
+- Checked by hand with `dss-validator/run.sh` on `samples/signed-bt.pdf`: with the FreeTSA CA exit 0 and `timestamp: VALID 2026-12-17T15:26:45.519Z`; without `--tsa-ca` exit 0 `not checked`; with the signer certificate given as the TSA CA exit 1 `NOT VALID (TSA trust)`; plain `signed.pdf` with `--tsa-ca` `timestamp: none`. `npm run verify -- --in samples/signed-bt.pdf --tsa-ca certs/freetsa-ca.pem` on the same file prints the same time to the millisecond (first direct agreement of the two verifiers). Java: 47 tests green.
+- Not shown by the Java report (Node shows them): the signer subject, the certificate line and the TSA subject. The Java report has the DSS indication instead.
+- Next: D4 (compare Node, Java and pdfsig on the same files, README section for the Java part, dependency audit method, release v1.1.0).

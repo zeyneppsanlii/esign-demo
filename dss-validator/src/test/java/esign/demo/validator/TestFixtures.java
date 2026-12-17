@@ -39,7 +39,15 @@ final class TestFixtures {
   }
 
   static DSSDocument signedTimestampedPdf() {
-    return new InMemoryDocument(read(SIGNED_TIMESTAMPED_PDF));
+    return new InMemoryDocument(signedTimestampedPdfBytes());
+  }
+
+  static byte[] signedTimestampedPdfBytes() {
+    return read(SIGNED_TIMESTAMPED_PDF);
+  }
+
+  static byte[] tsaCaBytes() {
+    return read(TSA_CA);
   }
 
   static DSSDocument tamperedSignedTimestampedPdf() {

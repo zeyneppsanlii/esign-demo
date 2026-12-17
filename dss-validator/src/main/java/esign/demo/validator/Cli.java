@@ -2,6 +2,7 @@ package esign.demo.validator;
 
 import eu.europa.esig.dss.model.DSSDocument;
 import eu.europa.esig.dss.model.x509.CertificateToken;
+import java.util.ArrayList;
 import java.util.List;
 
 final class Cli {
@@ -30,13 +31,20 @@ final class Cli {
 
   private static int validate(CliRequest request, Command.Validate command) {
     DSSDocument pdf = InputFiles.readPdf(new PathRequest(request.base(), command.input()));
-    CertificateToken trustAnchor =
-        InputFiles.readCertificate(new PathRequest(request.base(), command.trustCertificate()));
-    ValidationOutcome outcome = PdfValidator.validate(new ValidationRequest(pdf, List.of(trustAnchor)));
+    List<CertificateToken> trustAnchors = new ArrayList<>();
+    trustAnchors.add(
+        InputFiles.readCertificate(new PathRequest(request.base(), command.trustCertificate())));
+    command
+        .tsaCaCertificate()
+        .map(path -> InputFiles.readCertificate(new PathRequest(request.base(), path)))
+        .ifPresent(trustAnchors::add);
+    boolean timestampsChecked = command.tsaCaCertificate().isPresent();
+    ValidationOutcome outcome = PdfValidator.validate(new ValidationRequest(pdf, trustAnchors));
     if (outcome.signatures().isEmpty()) {
       throw new InputException(CliRules.NO_SIGNATURE_MESSAGE);
     }
-    request.out().println(ReportFormatter.format(new Report(command.input(), outcome)));
-    return ReportFormatter.isOk(outcome) ? CliRules.EXIT_OK : CliRules.EXIT_INVALID;
+    request.out().println(ReportFormatter.format(new Report(command.input(), outcome, timestampsChecked)));
+    return ReportFormatter.isOk(new Report(command.input(), outcome, timestampsChecked))
+        ? CliRules.EXIT_OK : CliRules.EXIT_INVALID;
   }
 }

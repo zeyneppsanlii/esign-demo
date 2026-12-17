@@ -21,6 +21,9 @@ class CliTest {
   private static final String UNSIGNED = "sample.pdf";
   private static final String CERTIFICATE = "cert.pem";
   private static final String OUTSIDE = "../outside.pdf";
+  private static final String TIMESTAMPED = "signed-bt.pdf";
+  private static final String TSA_CA = "freetsa-ca.pem";
+  private static final String MISSING_CA = "missing-ca.pem";
 
   @TempDir Path work;
   private ByteArrayOutputStream out;
@@ -32,6 +35,8 @@ class CliTest {
     Files.write(work.resolve(TAMPERED), TestFixtures.tamperedSignedPdfBytes());
     Files.write(work.resolve(UNSIGNED), TestFixtures.unsignedPdfBytes());
     Files.write(work.resolve(CERTIFICATE), TestFixtures.certificateBytes());
+    Files.write(work.resolve(TIMESTAMPED), TestFixtures.signedTimestampedPdfBytes());
+    Files.write(work.resolve(TSA_CA), TestFixtures.tsaCaBytes());
     out = new ByteArrayOutputStream();
     err = new ByteArrayOutputStream();
   }
@@ -97,5 +102,49 @@ class CliTest {
     assertTrue(stdout().contains(SIGNED));
     assertTrue(stdout().contains("PAdES-BASELINE-B"));
     assertTrue(stdout().contains("TOTAL_PASSED"));
+  }
+
+  private int validateWithTsaCa(String pdf, String tsaCa) {
+    return run(
+        CliRules.IN_OPTION,
+        pdf,
+        CliRules.TRUST_CERT_OPTION,
+        CERTIFICATE,
+        CliRules.TSA_CA_OPTION,
+        tsaCa);
+  }
+
+  @Test
+  void acceptsATimestampWhenTheTsaCaIsGiven() {
+    assertEquals(CliRules.EXIT_OK, validateWithTsaCa(TIMESTAMPED, TSA_CA));
+    assertTrue(stdout().contains("PAdES-BASELINE-T"));
+    assertTrue(stdout().contains(CliRules.TIMESTAMP_VALID.formatted("")));
+    assertFalse(stdout().contains(CliRules.TIMESTAMP_NOT_VALID.formatted("")));
+  }
+
+  @Test
+  void saysTheTimestampWasNotCheckedWithoutTheTsaCa() {
+    assertEquals(CliRules.EXIT_OK, validate(TIMESTAMPED));
+    assertTrue(stdout().contains(CliRules.TIMESTAMP_NOT_CHECKED));
+    assertTrue(stdout().contains(CliRules.RESULT_OK));
+  }
+
+  @Test
+  void failsWhenTheGivenCaDoesNotTrustTheTimestamp() {
+    assertEquals(CliRules.EXIT_INVALID, validateWithTsaCa(TIMESTAMPED, CERTIFICATE));
+    assertTrue(stdout().contains(CliRules.TIMESTAMP_NOT_VALID.formatted(CliRules.CHECK_TSA_TRUST)));
+    assertTrue(stdout().contains(CliRules.RESULT_FAILED));
+  }
+
+  @Test
+  void reportsNoTimestampForAPlainSignature() {
+    assertEquals(CliRules.EXIT_OK, validateWithTsaCa(SIGNED, TSA_CA));
+    assertTrue(stdout().contains(CliRules.TIMESTAMP_NONE));
+  }
+
+  @Test
+  void reportsAMissingTsaCaFileWithExitCodeTwo() {
+    assertEquals(CliRules.EXIT_ERROR, validateWithTsaCa(TIMESTAMPED, MISSING_CA));
+    assertTrue(stderr().contains(MISSING_CA));
   }
 }

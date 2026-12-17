@@ -3,11 +3,12 @@ package esign.demo.validator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 final class CommandLineParser {
 
   private static final List<String> VALUE_OPTIONS =
-      List.of(CliRules.IN_OPTION, CliRules.TRUST_CERT_OPTION);
+      List.of(CliRules.IN_OPTION, CliRules.TRUST_CERT_OPTION, CliRules.TSA_CA_OPTION);
   private static final int PAIR_LENGTH = 2;
 
   private CommandLineParser() {}
@@ -30,7 +31,9 @@ final class CommandLineParser {
       }
     }
     return new Command.Validate(
-        required(values, CliRules.IN_OPTION), required(values, CliRules.TRUST_CERT_OPTION));
+        required(values, CliRules.IN_OPTION),
+        required(values, CliRules.TRUST_CERT_OPTION),
+        Optional.ofNullable(values.get(CliRules.TSA_CA_OPTION)));
   }
 
   private static String valueAfter(String[] args, int optionIndex) {

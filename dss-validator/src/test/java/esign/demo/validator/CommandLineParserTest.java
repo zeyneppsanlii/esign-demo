@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 class CommandLineParserTest {
@@ -11,6 +12,7 @@ class CommandLineParserTest {
   private static final String PDF = "signed.pdf";
   private static final String CERTIFICATE = "cert.pem";
   private static final String UNKNOWN_OPTION = "--bogus";
+  private static final String TSA_CA = "tsa-ca.pem";
 
   @Test
   void readsBothRequiredOptions() {
@@ -20,6 +22,44 @@ class CommandLineParserTest {
     Command.Validate validate = assertInstanceOf(Command.Validate.class, command);
     assertEquals(PDF, validate.input());
     assertEquals(CERTIFICATE, validate.trustCertificate());
+    assertEquals(Optional.empty(), validate.tsaCaCertificate());
+  }
+
+  @Test
+  void readsTheOptionalTsaCaOption() {
+    Command command =
+        CommandLineParser.parse(
+            new String[] {
+              CliRules.IN_OPTION,
+              PDF,
+              CliRules.TRUST_CERT_OPTION,
+              CERTIFICATE,
+              CliRules.TSA_CA_OPTION,
+              TSA_CA
+            });
+    Command.Validate validate = assertInstanceOf(Command.Validate.class, command);
+    assertEquals(Optional.of(TSA_CA), validate.tsaCaCertificate());
+  }
+
+  @Test
+  void rejectsARepeatedTsaCaOption() {
+    InputException error =
+        assertThrows(
+            InputException.class,
+            () ->
+                CommandLineParser.parse(
+                    new String[] {
+                      CliRules.IN_OPTION,
+                      PDF,
+                      CliRules.TRUST_CERT_OPTION,
+                      CERTIFICATE,
+                      CliRules.TSA_CA_OPTION,
+                      TSA_CA,
+                      CliRules.TSA_CA_OPTION,
+                      TSA_CA
+                    }));
+    assertEquals(
+        CliRules.REPEATED_OPTION_MESSAGE.formatted(CliRules.TSA_CA_OPTION), error.getMessage());
   }
 
   @Test
