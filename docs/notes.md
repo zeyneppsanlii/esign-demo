@@ -227,7 +227,7 @@ Decisions:
 - v2.0.0 (proposal only): database, login and ownership checks, job queue, small web panel. `CLAUDE.md` currently marks database and UI as out of scope.
 - Deployment is paused. The v1.0.0 tag has no Docker files; adding them later means tagging a v1.0.x patch before or apart from newer features.
 
-## DSS validation (v1.1.0): research and plan (2026-12-03, approved; D0, D1, D2 and D3 done)
+## DSS validation (v1.1.0): research and plan (2026-12-03, approved; D0, D1, D2, D3 and D4a done)
 
 Research (DSS documentation page, only partly read, and https://github.com/esig/dss):
 - Latest version seen: 6.5.1. BOM `eu.europa.ec.joinup.sd-dss:dss-bom:6.5.1`, published on Maven Central. Run: Java 8+, build: Java 11+. License LGPL-2.1.
@@ -289,3 +289,5 @@ D3b (done 2026-12-17): optional `--tsa-ca <pem>` on the Java command line. The c
 - Checked by hand with `dss-validator/run.sh` on `samples/signed-bt.pdf`: with the FreeTSA CA exit 0 and `timestamp: VALID 2026-12-17T15:26:45.519Z`; without `--tsa-ca` exit 0 `not checked`; with the signer certificate given as the TSA CA exit 1 `NOT VALID (TSA trust)`; plain `signed.pdf` with `--tsa-ca` `timestamp: none`. `npm run verify -- --in samples/signed-bt.pdf --tsa-ca certs/freetsa-ca.pem` on the same file prints the same time to the millisecond (first direct agreement of the two verifiers). Java: 47 tests green.
 - Not shown by the Java report (Node shows them): the signer subject, the certificate line and the TSA subject. The Java report has the DSS indication instead.
 - Next: D4 (compare Node, Java and pdfsig on the same files, README section for the Java part, dependency audit method, release v1.1.0).
+
+D4a (done 2026-12-17): fixed the `run.sh` classpath and the log noise. Cause: the option was written `-Dmdep.includeScope=runtime`, which the Maven dependency plugin ignores; the right name is `-DincludeScope=runtime`. With the wrong name the classpath had 53 jars including JUnit and the test-scoped `slf4j-simple`. Now `slf4j-simple` is `runtime` scope in `pom.xml` with `src/main/resources/simplelogger.properties` (`defaultLogLevel=error`), the `-D` flag in `run.sh` is gone, the test resource copy is removed, and `LoggingTest` pins the quiet level. Classpath: 45 jars, no JUnit, stderr empty. Java: 49 tests green. This closes the open point about `slf4j-simple` in the runtime classpath.
