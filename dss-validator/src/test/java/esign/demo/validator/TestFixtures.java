@@ -16,6 +16,8 @@ final class TestFixtures {
   private static final Path SIGNED_PDF = SAMPLES.resolve("signed.pdf");
   private static final Path UNSIGNED_PDF = SAMPLES.resolve("sample.pdf");
   private static final Path CERTIFICATE = CERTS.resolve("cert.pem");
+  private static final Path TSA_CA = CERTS.resolve("freetsa-ca.pem");
+  private static final Path SIGNED_TIMESTAMPED_PDF = SAMPLES.resolve("signed-bt.pdf");
   private static final int TAMPER_INDEX = 7;
   private static final int TAMPER_MASK = 1;
   private static final String MISSING_FILE_MESSAGE =
@@ -34,6 +36,20 @@ final class TestFixtures {
 
   static DSSDocument tamperedSignedPdf() {
     return new InMemoryDocument(tamperedSignedPdfBytes());
+  }
+
+  static DSSDocument signedTimestampedPdf() {
+    return new InMemoryDocument(read(SIGNED_TIMESTAMPED_PDF));
+  }
+
+  static DSSDocument tamperedSignedTimestampedPdf() {
+    byte[] copy = read(SIGNED_TIMESTAMPED_PDF);
+    copy[TAMPER_INDEX] ^= TAMPER_MASK;
+    return new InMemoryDocument(copy);
+  }
+
+  static CertificateToken tsaCa() {
+    return DSSUtils.loadCertificate(read(TSA_CA));
   }
 
   static byte[] signedPdfBytes() {

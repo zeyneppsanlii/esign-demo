@@ -2,6 +2,7 @@ package esign.demo.validator;
 
 import eu.europa.esig.dss.model.DSSDocument;
 import eu.europa.esig.dss.model.x509.CertificateToken;
+import java.util.List;
 
 final class Cli {
 
@@ -31,7 +32,7 @@ final class Cli {
     DSSDocument pdf = InputFiles.readPdf(new PathRequest(request.base(), command.input()));
     CertificateToken trustAnchor =
         InputFiles.readCertificate(new PathRequest(request.base(), command.trustCertificate()));
-    ValidationOutcome outcome = PdfValidator.validate(new ValidationRequest(pdf, trustAnchor));
+    ValidationOutcome outcome = PdfValidator.validate(new ValidationRequest(pdf, List.of(trustAnchor)));
     if (outcome.signatures().isEmpty()) {
       throw new InputException(CliRules.NO_SIGNATURE_MESSAGE);
     }

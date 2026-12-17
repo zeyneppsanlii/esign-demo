@@ -227,7 +227,7 @@ Decisions:
 - v2.0.0 (proposal only): database, login and ownership checks, job queue, small web panel. `CLAUDE.md` currently marks database and UI as out of scope.
 - Deployment is paused. The v1.0.0 tag has no Docker files; adding them later means tagging a v1.0.x patch before or apart from newer features.
 
-## DSS validation (v1.1.0): research and plan (2026-12-03, approved; D0, D1, D2a, D2b and D2c done)
+## DSS validation (v1.1.0): research and plan (2026-12-03, approved; D0, D1, D2 and D3a done)
 
 Research (DSS documentation page, only partly read, and https://github.com/esig/dss):
 - Latest version seen: 6.5.1. BOM `eu.europa.ec.joinup.sd-dss:dss-bom:6.5.1`, published on Maven Central. Run: Java 8+, build: Java 11+. License LGPL-2.1.
@@ -274,3 +274,10 @@ D2c (done 2026-12-12): thin command line. `Main` (only `System.exit`) calls `Cli
 - Checked by hand with `java -cp target/classes:<classpath> esign.demo.validator.Main ...` (classpath from `mvn dependency:build-classpath`): exit 0 for the signed file, 2 for an unsigned file, a path outside the directory and a missing option. Java: 35 tests green.
 - `dss-validator/run.sh` (added 2026-12-12, pulled forward from D4): compiles when needed, builds `target/classpath.txt` when it is missing or older than `pom.xml`, runs `Main` with the log level `error`, passes its arguments and exit code through. The current directory stays the caller's, so the path rule applies to where the command is started. macOS only (`/usr/libexec/java_home -v 21`). Checked by hand: signed file exit 0, tampered file exit 1, unsigned file exit 2, `--help` exit 0.
 - Open for D4: README section for the Java part, and finding out why `slf4j-simple` (test scope) ends up in the runtime classpath (`run.sh` silences DSS logs with `-Dorg.slf4j.simpleLogger.defaultLogLevel=error`).
+
+D3a (done 2026-12-17): timestamps in the validation core. `ValidationRequest` now takes a list of trust anchors (`trustAnchors`), `OfflineVerifier.create(List)` trusts all of them, `SignatureOutcome` has a list of `TimestampOutcome(imprintMatches, valid, trusted, time)` taken from `SignatureWrapper.getSignatureTimestamps()`.
+- Mapping: `imprintMatches` = `isMessageImprintDataFound() && isMessageImprintDataIntact()` (the timestamp's hash is over our signature value), `valid` = `isSignatureIntact() && isSignatureValid()` (the TSA's own signature), `trusted` = some certificate in `getCertificateChain()` has `isTrusted()` (true only when the TSA CA is among the trust anchors), `time` = `getProductionTime()`.
+- Observed for `samples/signed-bt.pdf` (made by `npm run sign` with FreeTSA, ECDSA P-384 TSA certificate): format `PAdES-BASELINE-T`, signature `TOTAL_PASSED` with or without the TSA CA as anchor, one `SIGNATURE_TIMESTAMP` with imprint found and intact, valid; chain `www.freetsa.org` (TSA cert, `trusted=false`) then `www.freetsa.org` (root, `trusted=true` only with the CA as anchor). My earlier guess that missing revocation data would make DSS answer `INDETERMINATE` was wrong for this file.
+- A changed document does not touch the timestamp (it covers the signature value, not the document): the test pins signature `intact=false` while the timestamp stays valid.
+- Known difference to Node: DSS keeps one pool of trusted certificates, so the TSA CA is also trusted for the signer chain; Node uses `--tsa-ca` only for the timestamp. To go in the README.
+- Test fixtures needed in `samples/` and `certs/`: `signed.pdf`, `signed-bt.pdf`, `sample.pdf`, `cert.pem`, `freetsa-ca.pem`. Java: 40 tests green. Next: D3b (`--tsa-ca` on the command line, `Timestamp:` line in the report, exit codes).
