@@ -1,6 +1,6 @@
 # esign-demo
 
-A small, educational Node.js and TypeScript project that signs a PDF with a **PAdES** signature, adds an **RFC 3161 timestamp**, and verifies both. It exists to show how the pieces fit together (CMS envelope, `/ByteRange`, signed attributes, timestamp tokens), not to be used for real documents.
+A small Node.js and TypeScript demo that signs a PDF with a **PAdES** signature, adds an **RFC 3161 timestamp**, and verifies both. A small Java program (`dss-validator/`) checks the same files a second time with the EU DSS library. The project shows how the pieces fit together (CMS envelope, `/ByteRange`, signed attributes, timestamp tokens), not to be used for real documents.
 
 > **This is NOT a legally valid qualified electronic signature.**
 > Under Turkish Law No. 5070, a qualified electronic signature requires a certificate issued by an authorized ESHS (certificate service provider). This project signs with a self-signed test certificate that it generates itself, so PDF readers and tools will say the certificate is not trusted. That warning is expected. Do not use this project for real contracts or real identities.
@@ -26,6 +26,7 @@ verify:  signed PDF -> extract /ByteRange and CMS -> digest, signature, certific
 - Node.js 22.18 or newer. The repository pins Node 24 in `.nvmrc`: run `nvm use` in the project folder (a new terminal window does not pick it up by itself).
 - `openssl` (optional): used by the test suite for independent checks, and for the manual commands below.
 - `pdfsig` from poppler (optional): `brew install poppler`.
+- Java 21 and Maven (only for `dss-validator/`, see below).
 
 Developed and tested on macOS. Other systems are untested.
 
@@ -158,6 +159,7 @@ src/
   shared.*.ts     shared types, guards, constants, OIDs, hashing
 scripts/          test key, certificate and sample PDF generation
 tests/            Jest suites, plus helpers (OpenSSL-based test TSA, local TSA server)
+dss-validator/    separate Java program: validates signed PDFs with EU DSS (no signing, no HTTP)
 ```
 
 - Signing, timestamp and verification are separate modules that never import each other (an ESLint rule enforces it). The CLI connects them, so adding a trust chain, B-LT or a workflow later means changing the glue, not the modules.
@@ -187,6 +189,40 @@ tests/            Jest suites, plus helpers (OpenSSL-based test TSA, local TSA s
 - The test suite uses a real RFC 3161 server built with `openssl ts -reply` (RSA and ECDSA keys) behind a local HTTP server that can replay, reject, fail, mislabel, oversize or hang.
 - `pdfsig` (poppler 26.11.0) reports `Signature is Valid.` for the B-B and the B-T files and `Digest Mismatch.` after one byte of the document is changed. It prints `Certificate issuer is unknown.` for the self-signed certificate, which is expected. It does not show or check the timestamp. On the author's machine it also printed `NSS_Init failed: security library: bad database.` before the result; the signature verdict was unaffected.
 
+## Second opinion with EU DSS (Java)
+
+`dss-validator/` is a command line program that validates our signed PDFs with the EU's [DSS](https://github.com/esig/dss) library (6.5.1), as a check independent of our Node code. It only validates: no signing, no HTTP, it works offline (no EU trusted lists, no revocation lookups), and it does not call or change the Node code.
+
+It needs Java 21 and Maven, and the files produced by the Node steps above (`samples/signed.pdf`, `samples/signed-bt.pdf`, `samples/sample.pdf`, `certs/cert.pem`, `certs/freetsa-ca.pem`). From the project folder:
+
+```bash
+dss-validator/run.sh --in samples/signed.pdf --trust-cert certs/cert.pem
+```
+
+```bash
+dss-validator/run.sh --in samples/signed-bt.pdf --trust-cert certs/cert.pem --tsa-ca certs/freetsa-ca.pem
+```
+
+```bash
+cd dss-validator && JAVA_HOME=$(/usr/libexec/java_home -v 21) mvn test
+```
+
+- Same rules as the Node CLI: the PDF is detected by its `%PDF-` header, size-limited, and every path must stay inside the current directory. Exit code `0` valid, `1` invalid or changed, `2` bad input or no signature.
+- A timestamp is checked only when `--tsa-ca` is given; without it the report says `present, not checked`.
+- `run.sh` is macOS only (it finds Java with `/usr/libexec/java_home`).
+
+Results on the same files (checked 2026-12-17):
+
+| File                              | Node `verify`   | Java (DSS)      | `pdfsig`           |
+| --------------------------------- | --------------- | --------------- | ------------------ |
+| `signed.pdf` (B-B)                | valid, exit 0   | valid, exit 0   | Signature is Valid |
+| `signed-bt.pdf` (B-T)             | valid, exit 0   | valid, exit 0   | Signature is Valid |
+| unsigned PDF                      | exit 2          | exit 2          | no signature       |
+| `signed.pdf`, one byte changed    | invalid, exit 1 | invalid, exit 1 | Digest Mismatch    |
+| `signed-bt.pdf`, one byte changed | invalid, exit 1 | invalid, exit 1 | Digest Mismatch    |
+
+Node and DSS print the same timestamp time (`2026-12-17T15:26:45.519Z`). One difference in the report, not in the verdict: for a changed document Node shows `document unchanged: NO` and `signature is valid: yes` (two separate checks), while DSS folds both into one answer and shows `NO` for both. DSS also keeps one pool of trusted certificates, so the `--tsa-ca` certificate is trusted for the signer chain too; Node uses `--tsa-ca` only for the timestamp.
+
 ## Development
 
 ```bash
@@ -215,6 +251,20 @@ Releases are tagged `vMAJOR.MINOR.PATCH` on `main`. A `hotfix/*` branch starts f
 - `npm audit` (including development tools): **18 moderate**, all in one chain under `jest` (`glob`, `minimatch` and the Jest packages that use them): GHSA-3g3m-2fjr-6pw4, GHSA-qxr8-q827-836c, GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4. They affect the test runner only, nothing that ships or runs when signing. npm's suggested fix downgrades Jest to 30.4.2, so it was not applied.
 - An earlier option, `@signpdf/placeholder-plain`, was replaced by `@signpdf/placeholder-pdf-lib` because it pulled in `pdfkit` and `crypto-js` with 4 critical advisories and no fix.
 
+## Java dependency audit (2026-12-17)
+
+`dss-validator/` has 46 runtime libraries (EU DSS 6.5.1 and what it pulls in). Checked with [OSV-Scanner](https://google.github.io/osv-scanner/) 2.7.1 (`brew install osv-scanner`): **0 known vulnerabilities**. Test-only libraries are not included. To repeat it, build a CycloneDX SBOM (a standard list of all libraries) with Maven and scan it:
+
+```bash
+cd dss-validator && JAVA_HOME=$(/usr/libexec/java_home -v 21) mvn org.cyclonedx:cyclonedx-maven-plugin:2.9.3:makeBom -DincludeTestScope=false -DoutputFormat=json -DoutputName=bom
+```
+
+```bash
+cp dss-validator/target/bom.json /tmp/bom.cdx.json && osv-scanner scan source -S /tmp/bom.cdx.json
+```
+
+Scanning `pom.xml` directly is not enough: OSV-Scanner then reads only the 7 direct libraries, not the ones DSS brings in. Sanity check: the same command on a list with `log4j-core 2.14.1` reports 8 known vulnerabilities, so a clean result is a real result.
+
 ## Limitations
 
 - The signing certificate is self-signed and generated by this project; there is no trust chain for the signer. This is not a qualified electronic signature (see the notice at the top).
@@ -223,7 +273,7 @@ Releases are tagged `vMAJOR.MINOR.PATCH` on `main`. A `hotfix/*` branch starts f
 
 ## Known gaps
 
-- No revocation checking (CRL or OCSP) for the signer or the TSA, and no long-term validation (PAdES-B-LT, B-LTA, DSS).
+- No revocation checking (CRL or OCSP) for the signer or the TSA, and no long-term validation (PAdES-B-LT, B-LTA, which need the PDF's Document Security Store, also called DSS). The Java validator also runs offline, without EU trusted lists or revocation lookups.
 - One signature per PDF. Signing an already signed PDF is refused, because `pdf-lib` rewrites the whole file.
 - Signer keys must be RSA. Timestamp tokens may use RSA or ECDSA.
 - The signature field is invisible (zero-size widget); no visible stamp is drawn.
@@ -234,7 +284,7 @@ Releases are tagged `vMAJOR.MINOR.PATCH` on `main`. A `hotfix/*` branch starts f
 
 ## License
 
-[MIT](LICENSE). The project is educational; the license says nothing about legal validity of signatures (see the notice at the top).
+[MIT](LICENSE). The project is a demo; the license says nothing about legal validity of signatures (see the notice at the top).
 
 ## References
 

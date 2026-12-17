@@ -227,7 +227,7 @@ Decisions:
 - v2.0.0 (proposal only): database, login and ownership checks, job queue, small web panel. `CLAUDE.md` currently marks database and UI as out of scope.
 - Deployment is paused. The v1.0.0 tag has no Docker files; adding them later means tagging a v1.0.x patch before or apart from newer features.
 
-## DSS validation (v1.1.0): research and plan (2026-12-03, approved; D0, D1, D2, D3 and D4a and D4b done)
+## DSS validation (v1.1.0): research and plan (2026-12-03, approved; D0, D1, D2, D3 and D4a, D4b, D4c and the README part of D4d done)
 
 Research (DSS documentation page, only partly read, and https://github.com/esig/dss):
 - Latest version seen: 6.5.1. BOM `eu.europa.ec.joinup.sd-dss:dss-bom:6.5.1`, published on Maven Central. Run: Java 8+, build: Java 11+. License LGPL-2.1.
@@ -307,3 +307,12 @@ D4b (done 2026-12-17): the same files checked by Node `verify`, Java `run.sh` an
 - A changed document does not invalidate the timestamp in either verifier (it covers the signature value).
 - Difference found: for a changed document Node prints `signature is valid: yes` (the CMS signature over the signed attributes is fine, only the document digest no longer matches) while DSS prints `signature is valid: NO` (it folds the digest match into its signature check). The result and exit code are the same. Worth one line in the README.
 - Pitfall for my own test scripts: zsh does not split `$var` into words; use arrays.
+
+D4c (done 2026-12-17): Java dependency audit with OSV-Scanner 2.7.1 (`brew install osv-scanner`; it queries the public OSV vulnerability database online).
+- Result: 46 runtime packages (EU DSS 6.5.1 and everything it pulls in), 0 known vulnerabilities, scanned 2026-12-17.
+- Method that works: `mvn dependency:list -DincludeScope=runtime` gives the full resolved list, turned into a CycloneDX SBOM (one `pkg:maven/<group>/<artifact>@<version>` component per line, file name ending `.cdx.json`), then `osv-scanner scan source -S <file>.cdx.json`. (`-S` is marked deprecated in 2.7.1 but works.)
+- Did not work: `osv-scanner scan source -L dss-validator/pom.xml` read only 7 packages (the direct ones), so it misses the transitive ones; `scan source -r <folder of jars>` found no package sources. Only the SBOM route covers all 46.
+- Control: a one-component SBOM with `log4j-core 2.14.1` gave 8 findings, so a "0" is a real result and not a silent failure.
+- Scope: runtime only (test libraries are not shipped). The Node side stays covered by `npm audit`.
+- Better method (replaces the throwaway Node script, tried 2026-12-17): `mvn org.cyclonedx:cyclonedx-maven-plugin:2.9.3:makeBom -DincludeTestScope=false -DoutputFormat=json -DoutputName=bom` writes `dss-validator/target/bom.json` (46 components, CycloneDX 1.6, same 46 packages as the script); copy it to a name ending `.cdx.json` and run `osv-scanner scan source -S <file>`: 0 issues, exit 0. No script in the repo; the README describes these two commands.
+- Where the commands come from: `osv-scanner scan source --help` (the `-S/--sbom` flag, marked DEPRECATED in 2.7.1; the usage page only mentions SBOM as an output format), the Maven dependency and CycloneDX plugin pages.
