@@ -27,6 +27,7 @@ verify:  signed PDF -> extract /ByteRange and CMS -> digest, signature, certific
 - `openssl` (optional): used by the test suite for independent checks, and for the manual commands below.
 - `pdfsig` from poppler (optional): `brew install poppler`.
 - Java 21 and Maven (only for `dss-validator/`, see below).
+- Docker (optional, only to run the API from an image, see "Run with Docker").
 
 Developed and tested on macOS. Other systems are untested.
 
@@ -137,6 +138,25 @@ curl -s -X POST -H 'Content-Type: application/pdf' --data-binary @samples/signed
 
 Errors are JSON, `{"error":{"code":"...","message":"..."}}`: `400 invalid_input` (empty body, not a PDF, no or damaged signature), `413 payload_too_large` (over 10 MiB), `415 unsupported_media_type`, `429 rate_limited` (30 requests per minute per address on `/verify`), `404 not_found`, `500 internal_error` (no details are returned). Uploaded files are processed in memory and are not stored. A timestamp inside the PDF is reported as `present-not-checked`; the API has no trusted CA to check it against. This is a public demo: do not upload real documents.
 
+### Run with Docker
+
+The `Dockerfile` packages only the verify API: a two-stage build on `node:24-slim` (the Node major in `.nvmrc`), production dependencies only, running as the unprivileged `node` user, with a health check on `/health`. It needs Docker (Docker Desktop on macOS), not Node.
+
+```bash
+docker build -t esign-demo .
+```
+
+```bash
+docker run --rm -p 127.0.0.1:3000:3000 --read-only --cap-drop ALL --security-opt no-new-privileges esign-demo
+```
+
+Then use the `curl` command and `http://localhost:3000/docs` above. Add `-e PORT=...` or `-e TRUST_PROXY_HOPS=1` to set the variables from the table.
+
+- The image holds `dist/`, the production `node_modules` and `package.json`, nothing else: `.dockerignore` keeps keys, certificates, `.env`, samples, tests and `dss-validator/` out of the build. A test (`tests/docker-files.test.ts`) pins these rules.
+- The API writes nothing to disk, so `--read-only` works. The image is about 410 MB, most of it the Node base image.
+- Checked on macOS (Docker Desktop 29.7) with the commands above: health, a valid, a changed and an unsigned PDF, wrong content type, an oversized body and the rate limit all answer as described. Not checked: image vulnerability scan, other platforms.
+- The Java validator is not part of the image. The image is for running the demo locally: the API has no authentication, so do not expose it to the internet. Rate-limit counters live in memory, so run one container.
+
 ## How it works
 
 **Signing (PAdES).** The PDF gets an empty signature field whose `/Contents` is a 32 KiB placeholder, because the size must be fixed before hashing and a timestamp token has to fit later. `/ByteRange` lists the two parts of the file that surround `/Contents`. The signature is a detached CMS `SignedData` with `/SubFilter /ETSI.CAdES.detached`. Its signed attributes are content-type, message-digest (the SHA-256 of the `/ByteRange` bytes) and ESS signing-certificate-v2. PAdES forbids the CMS signing-time attribute, so the claimed time lives in `/M`. The private key signs the DER encoding of those attributes, not the PDF itself; the PDF is protected through the digest inside them.
@@ -160,6 +180,7 @@ src/
 scripts/          test key, certificate and sample PDF generation
 tests/            Jest suites, plus helpers (OpenSSL-based test TSA, local TSA server)
 dss-validator/    separate Java program: validates signed PDFs with EU DSS (no signing, no HTTP)
+Dockerfile        image of the verify API (see "Run with Docker")
 ```
 
 - Signing, timestamp and verification are separate modules that never import each other (an ESLint rule enforces it). The CLI connects them, so adding a trust chain, B-LT or a workflow later means changing the glue, not the modules.
