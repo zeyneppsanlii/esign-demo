@@ -227,7 +227,7 @@ Decisions:
 - v2.0.0 (proposal only): database, login and ownership checks, job queue, small web panel. `CLAUDE.md` currently marks database and UI as out of scope.
 - Deployment is paused. The v1.0.0 tag has no Docker files; adding them later means tagging a v1.0.x patch before or apart from newer features.
 
-## DSS validation (v1.1.0): research and plan (2026-12-03, approved; D0, D1, D2, D3 and D4a done)
+## DSS validation (v1.1.0): research and plan (2026-12-03, approved; D0, D1, D2, D3 and D4a and D4b done)
 
 Research (DSS documentation page, only partly read, and https://github.com/esig/dss):
 - Latest version seen: 6.5.1. BOM `eu.europa.ec.joinup.sd-dss:dss-bom:6.5.1`, published on Maven Central. Run: Java 8+, build: Java 11+. License LGPL-2.1.
@@ -291,3 +291,19 @@ D3b (done 2026-12-17): optional `--tsa-ca <pem>` on the Java command line. The c
 - Next: D4 (compare Node, Java and pdfsig on the same files, README section for the Java part, dependency audit method, release v1.1.0).
 
 D4a (done 2026-12-17): fixed the `run.sh` classpath and the log noise. Cause: the option was written `-Dmdep.includeScope=runtime`, which the Maven dependency plugin ignores; the right name is `-DincludeScope=runtime`. With the wrong name the classpath had 53 jars including JUnit and the test-scoped `slf4j-simple`. Now `slf4j-simple` is `runtime` scope in `pom.xml` with `src/main/resources/simplelogger.properties` (`defaultLogLevel=error`), the `-D` flag in `run.sh` is gone, the test resource copy is removed, and `LoggingTest` pins the quiet level. Classpath: 45 jars, no JUnit, stderr empty. Java: 49 tests green. This closes the open point about `slf4j-simple` in the runtime classpath.
+
+D4b (done 2026-12-17): the same files checked by Node `verify`, Java `run.sh` and `pdfsig` (poppler, outside our code). Tampered copies: byte 7 flipped (made in the scratchpad, copied in `samples/_cmp/` for the run because the Java paths must stay inside the project, removed afterwards).
+
+| File | Node exit | Java exit | pdfsig |
+|---|---|---|---|
+| signed.pdf (B-B) | 0 | 0 | Signature is Valid |
+| signed-bt.pdf (B-T), with --tsa-ca | 0 | 0 | Signature is Valid |
+| signed-bt.pdf, without --tsa-ca | 0 | 0 | Signature is Valid |
+| sample.pdf (unsigned) | 2 | 2 | no signature |
+| signed.pdf, changed | 1 | 1 | Digest Mismatch |
+| signed-bt.pdf, changed, with --tsa-ca | 1 | 1 | Digest Mismatch |
+
+- All three agree on every row. pdfsig also says "Certificate issuer is unknown" for the valid files (expected, self-signed). The B-T timestamp time is identical in Node and Java (2026-12-17T15:26:45.519Z).
+- A changed document does not invalidate the timestamp in either verifier (it covers the signature value).
+- Difference found: for a changed document Node prints `signature is valid: yes` (the CMS signature over the signed attributes is fine, only the document digest no longer matches) while DSS prints `signature is valid: NO` (it folds the digest match into its signature check). The result and exit code are the same. Worth one line in the README.
+- Pitfall for my own test scripts: zsh does not split `$var` into words; use arrays.
