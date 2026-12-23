@@ -289,7 +289,10 @@ npm run worker
 - Passwords are 12 to 128 characters and stored as `argon2id` hashes.
 - Login returns a 15 minute token (HS256; issuer, audience and expiry checked). There is no refresh or revocation: a stolen token works until it expires.
 - A record of another user answers `404`, the same as a record that does not exist.
-- Register and login allow 10 requests per minute per address.
+- The `audit_logs` table records who did what and when: registration, successful and failed login, upload, reading one record (also an attempt on a record that is not yours) and the result of the job. It holds user and record ids only: no e-mail, password, token, file name or IP address. The change and its audit row are written in one transaction. There is no endpoint to read it.
+- Known gap: the audit log is not tamper proof (the application's database user can change it), listing records and requests without a valid token are not logged, and old rows are never removed.
+- Register and login allow 10 requests per minute per address; reading records (list and detail together) 60 per minute, so reads cannot be used to fill the audit log.
+- Known gap: if the audit log cannot be written while a job finishes (database permission, disk, missing migration), the change is rolled back, the temporary file is still deleted and the record stays `QUEUED`.
 - Known gap: there is no e-mail verification, so registration answers `409` for a taken address, which reveals that it is registered.
 
 ## npm audit (2026-12-23)

@@ -42,6 +42,7 @@ beforeEach(() => {
   fake.queued.length = 0;
   fake.saved.clear();
   fake.state.queueDown = false;
+  fake.state.failDown = false;
 });
 
 describe('POST /verifications', () => {
@@ -85,5 +86,35 @@ describe('POST /verifications', () => {
     expect((await upload()).status).toBe(503);
     expect(fake.records[0]?.status).toBe('FAILED');
     expect(fake.saved.size).toBe(0);
+  });
+
+  it('still answers 503 and logs the cause when the record cannot be marked failed', async () => {
+    fake.state.queueDown = true;
+    fake.state.failDown = true;
+    const logged: string[] = [];
+    const original = console.error;
+    console.error = (...parts: unknown[]) => void logged.push(parts.join(' '));
+    const response = await upload().finally(() => {
+      console.error = original;
+    });
+    expect(response.status).toBe(503);
+    expect(logged.join('\n')).toContain('Connection is closed.');
+    expect(logged.join('\n')).toContain('The audit row was refused.');
+    expect(fake.saved.size).toBe(0);
+  });
+});
+
+describe('reading records', () => {
+  it('limits list and detail requests together, so reads cannot fill the audit log', async () => {
+    const limited = await startApi({ accounts: fake.accounts, readRateLimitMax: 2 });
+    const statuses: number[] = [];
+    for (const path of ['', `/${randomUUID()}`, `/${randomUUID()}`]) {
+      const response = await fetch(`${limited.url}/verifications${path}`, {
+        headers: { authorization },
+      });
+      statuses.push(response.status);
+    }
+    await limited.stop();
+    expect(statuses).toEqual([200, 404, 429]);
   });
 });

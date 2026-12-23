@@ -5,6 +5,7 @@ import swaggerUi from 'swagger-ui-express';
 import {
   DEFAULT_AUTH_RATE_LIMIT_MAX,
   DEFAULT_RATE_LIMIT_MAX,
+  DEFAULT_READ_RATE_LIMIT_MAX,
   DOCS_PATH,
   ERROR_MESSAGES,
   HEALTH_BODY,
@@ -48,6 +49,7 @@ export function createApp({
   trustProxyHops,
   accounts,
   authRateLimitMax = DEFAULT_AUTH_RATE_LIMIT_MAX,
+  readRateLimitMax = DEFAULT_READ_RATE_LIMIT_MAX,
 }: CreateAppOptions = {}): Express {
   const document = accounts ? openApiDocumentWithAccounts : openApiDocument;
   const app = express();
@@ -87,6 +89,7 @@ export function createApp({
         accounts,
         authLimiter: createLimiter(authRateLimitMax),
         uploadLimiter: createLimiter(rateLimitMax),
+        readLimiter: createLimiter(readRateLimitMax),
       }),
     );
   }

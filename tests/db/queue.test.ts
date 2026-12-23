@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { Queue } from 'bullmq';
 import { createSamplePdf } from '../../scripts/lib/samplePdf.ts';
 import { createTestIdentity } from '../../scripts/lib/testIdentity.ts';
 import { createDatabase } from '../../src/database/client.ts';
@@ -9,6 +10,7 @@ import { buildDatabaseUrl } from '../../src/database/databaseUrl.ts';
 import { createUserRepository } from '../../src/database/userRepository.ts';
 import { createVerificationRepository } from '../../src/database/verificationRepository.ts';
 import { createJobHandlers } from '../../src/jobs/processVerification.ts';
+import { QUEUE_NAME } from '../../src/queue/queue.constants.ts';
 import { buildRedisConnection } from '../../src/queue/redisConnection.ts';
 import { createVerificationQueue } from '../../src/queue/verificationQueue.ts';
 import { createVerificationWorker } from '../../src/queue/verificationWorker.ts';
@@ -41,6 +43,9 @@ beforeAll(async () => {
 afterAll(async () => {
   await worker.close();
   await queue.close();
+  const leftovers = new Queue(QUEUE_NAME, { connection, prefix });
+  await leftovers.obliterate({ force: true });
+  await leftovers.close();
   await database.$disconnect();
   await rm(directory, { recursive: true, force: true });
 });

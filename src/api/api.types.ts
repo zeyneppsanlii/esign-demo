@@ -11,6 +11,7 @@ export interface CreateAppOptions {
   trustProxyHops?: number;
   accounts?: Accounts;
   authRateLimitMax?: number;
+  readRateLimitMax?: number;
 }
 
 export interface Accounts {
@@ -30,6 +31,7 @@ export interface AccountRouterOptions {
   accounts: Accounts;
   authLimiter: RequestHandler;
   uploadLimiter: RequestHandler;
+  readLimiter: RequestHandler;
 }
 
 export interface AuthenticatedRequest {

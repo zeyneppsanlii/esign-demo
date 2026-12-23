@@ -1,4 +1,4 @@
-import type { UserRecord, UserRepository } from '../database/database.types.ts';
+import type { AuditLog, UserRecord, UserRepository } from '../database/database.types.ts';
 import type { Email, Password, UserId } from '../shared.types.ts';
 
 export interface PasswordCheck {
@@ -25,6 +25,7 @@ export interface AccountServiceDependencies {
   users: UserRepository;
   hasher: PasswordHasher;
   tokens: TokenService;
+  audit: AuditLog;
 }
 
 export interface AccountService {

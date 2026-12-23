@@ -1,6 +1,7 @@
 import { createAccountService } from '../auth/accounts.ts';
 import { passwordHasher } from '../auth/passwordHashing.ts';
 import { createTokenService } from '../auth/tokens.ts';
+import { createAuditLogRepository } from '../database/auditLogRepository.ts';
 import { createDatabase } from '../database/client.ts';
 import { DATABASE_ENV } from '../database/database.constants.ts';
 import { buildDatabaseUrl } from '../database/databaseUrl.ts';
@@ -28,6 +29,7 @@ export function readAccountServices({ env }: ReadConfigCommand): ConnectedAccoun
         users: createUserRepository(database),
         hasher: passwordHasher,
         tokens,
+        audit: createAuditLogRepository(database),
       }),
       tokens,
       verifications: createVerificationRepository(database),

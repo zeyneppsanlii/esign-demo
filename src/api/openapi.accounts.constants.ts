@@ -87,6 +87,7 @@ export const openApiDocumentWithAccounts: OpenApiDocument = {
         responses: {
           '200': { description: 'Your newest records' },
           '401': failure('Missing, expired or invalid token'),
+          '429': failure('Too many requests; try again in a minute'),
         },
       },
     },
@@ -103,6 +104,7 @@ export const openApiDocumentWithAccounts: OpenApiDocument = {
           '400': failure('The id is not valid'),
           '401': failure('Missing, expired or invalid token'),
           '404': failure('You have no record with this id'),
+          '429': failure('Too many requests; try again in a minute'),
         },
       },
     },

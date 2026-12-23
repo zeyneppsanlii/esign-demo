@@ -2,6 +2,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { createAccountService } from '../../src/auth/accounts.ts';
 import { passwordHasher } from '../../src/auth/passwordHashing.ts';
 import { createTokenService } from '../../src/auth/tokens.ts';
+import { createAuditLogRepository } from '../../src/database/auditLogRepository.ts';
 import { createDatabase } from '../../src/database/client.ts';
 import { buildDatabaseUrl } from '../../src/database/databaseUrl.ts';
 import { createUserRepository } from '../../src/database/userRepository.ts';
@@ -18,6 +19,7 @@ const service = createAccountService({
   users: createUserRepository(database),
   hasher: passwordHasher,
   tokens,
+  audit: createAuditLogRepository(database),
 });
 
 let api: RunningApi;

@@ -1,5 +1,5 @@
 import type { PrismaClient } from '../generated/prisma/client.ts';
-import type { VerificationStatus } from '../generated/prisma/enums.ts';
+import type { AuditAction, VerificationStatus } from '../generated/prisma/enums.ts';
 import type { JsonValue } from '../generated/prisma/internal/prismaNamespace.ts';
 import type { Email, Sha256Hex, UserId, VerificationId } from '../shared.types.ts';
 
@@ -47,6 +47,21 @@ export interface OwnedRecord extends OwnedRecords {
 
 export interface CompletedVerification extends OwnedRecord {
   report: object;
+}
+
+export interface AuditEntry {
+  action: AuditAction;
+  actorId?: UserId;
+  targetId?: VerificationId;
+}
+
+export interface AuditLog {
+  record: (entry: AuditEntry) => Promise<void>;
+}
+
+export interface FinishedVerification extends OwnedRecord {
+  data: { status: VerificationStatus; report?: { toJSON: () => object } };
+  action: AuditAction;
 }
 
 export interface UserRepository {

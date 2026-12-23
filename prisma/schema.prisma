@@ -39,3 +39,25 @@ model Verification {
   @@index([ownerId, createdAt])
   @@map("verifications")
 }
+
+enum AuditAction {
+  USER_REGISTERED
+  LOGIN_SUCCEEDED
+  LOGIN_FAILED
+  VERIFICATION_UPLOADED
+  VERIFICATION_VIEWED
+  VERIFICATION_NOT_FOUND
+  VERIFICATION_COMPLETED
+  VERIFICATION_FAILED
+}
+
+model AuditLog {
+  id        Int         @id @default(autoincrement())
+  action    AuditAction
+  actorId   String?     @map("actor_id") @db.Uuid
+  targetId  String?     @map("target_id") @db.Uuid
+  createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([actorId, createdAt])
+  @@map("audit_logs")
+}

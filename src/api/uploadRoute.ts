@@ -36,9 +36,11 @@ export function uploadHandler({ verifications, uploads, queue }: Accounts): Auth
       .save({ id, pdf })
       .then(() => queue.add({ id, ownerId }))
       .catch(async (error: unknown) => {
-        await uploads.remove(id);
-        await verifications.fail({ id, ownerId });
         console.error(ERROR_MESSAGES.notQueued, String(error));
+        await uploads.remove(id);
+        await verifications.fail({ id, ownerId }).catch((failure: unknown) => {
+          console.error(ERROR_MESSAGES.notMarkedFailed, String(failure));
+        });
         throw new HttpError({ ...HTTP_ERRORS.unavailable, message: ERROR_MESSAGES.notQueued });
       });
     response.status(ACCEPTED_STATUS).location(`${VERIFICATIONS_PATH}/${id}`).json({ id, status });

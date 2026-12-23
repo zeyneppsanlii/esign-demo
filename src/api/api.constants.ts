@@ -37,6 +37,7 @@ export const PDF_BODY_LIMIT_BYTES = MAX_PDF_BYTES;
 
 export const RATE_LIMIT_WINDOW_MS = MINUTE_MS;
 export const DEFAULT_RATE_LIMIT_MAX = 30;
+export const DEFAULT_READ_RATE_LIMIT_MAX = 60;
 export const REQUEST_TIMEOUT_MS = 30 * SECOND_MS;
 export const HEADERS_TIMEOUT_MS = 10 * SECOND_MS;
 export const SHUTDOWN_GRACE_MS = 10 * SECOND_MS;
@@ -86,4 +87,5 @@ export const ERROR_MESSAGES = {
   bodyTooLarge: 'The request body is too large.',
   oneFileName: 'Send at most one "fileName".',
   notQueued: 'The verification could not be queued. Try again later.',
+  notMarkedFailed: 'The record could not be marked as failed.',
 };

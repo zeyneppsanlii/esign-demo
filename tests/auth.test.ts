@@ -4,6 +4,7 @@ import { createAccountService } from '../src/auth/accounts.ts';
 import { passwordHasher } from '../src/auth/passwordHashing.ts';
 import { createTokenService } from '../src/auth/tokens.ts';
 import { toEmail, toJwtSecret, toPassword, toUserId } from '../src/shared.guards.ts';
+import { createFakeAudit } from './helpers/fakeAudit.ts';
 import { createFakeUsers } from './helpers/fakeUsers.ts';
 
 const secretText = randomBytes(32).toString('hex');
@@ -80,8 +81,22 @@ describe('access tokens', () => {
 });
 
 describe('account service', () => {
-  const service = () =>
-    createAccountService({ users: createFakeUsers(), hasher: passwordHasher, tokens });
+  const service = (audit = createFakeAudit().audit) =>
+    createAccountService({ users: createFakeUsers(), hasher: passwordHasher, tokens, audit });
+
+  it('records every login attempt without the e-mail or the password', async () => {
+    const { audit, entries } = createFakeAudit();
+    const accounts = service(audit);
+    const user = await accounts.register({ email, password });
+    await accounts.login({ email, password });
+    await accounts.login({ email, password: toPassword('another-password') });
+    await accounts.login({ email: toEmail('nobody@example.com'), password });
+    expect(entries).toEqual([
+      { action: 'LOGIN_SUCCEEDED', actorId: user?.id },
+      { action: 'LOGIN_FAILED', actorId: user?.id },
+      { action: 'LOGIN_FAILED' },
+    ]);
+  });
 
   it('registers a user once', async () => {
     const accounts = service();

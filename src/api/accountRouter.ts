@@ -24,6 +24,7 @@ export function createAccountRouter({
   accounts,
   authLimiter,
   uploadLimiter,
+  readLimiter,
 }: AccountRouterOptions): Router {
   const { service, tokens, verifications } = accounts;
   const router = Router();
@@ -34,11 +35,13 @@ export function createAccountRouter({
   router.get(
     VERIFICATIONS_PATH,
     noStore,
+    readLimiter,
     requireUser({ tokens, handler: listHandler(verifications) }),
   );
   router.get(
     VERIFICATION_PATH,
     noStore,
+    readLimiter,
     requireUser({ tokens, handler: detailHandler(verifications) }),
   );
   router.post(
