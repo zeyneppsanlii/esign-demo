@@ -14,7 +14,7 @@ This project is NOT a legally valid qualified electronic signature. Under Turkis
 - Added for v2.0.0 (approved 2026-12-23): PostgreSQL 17 with Prisma, BullMQ with Redis, e-mail and password login with `argon2id` and short-lived JWT, verification jobs, audit log, a React panel in `panel/`, Docker Compose. The uploaded PDF is never stored, only its SHA-256, size and report. Every record query is filtered by its owner. OAuth, MFA, passkeys, payments and Kubernetes stay out of scope. The existing `POST /verify` keeps working.
 
 ## Tech
-- Node.js 20+, TypeScript (strict), ESM.
+- Node.js 22.18+ (Node 24 in `.nvmrc`), TypeScript (strict), ESM.
 - Signing: @signpdf/* packages and node-forge. Verify current versions and APIs from official docs; do not write from memory.
 - Tests: Jest. Lint and format: ESLint, Prettier.
 - `dss-validator/` only: Java 21 (`JAVA_HOME=$(/usr/libexec/java_home -v 21)`), Maven, EU DSS, JUnit. Verify DSS versions and APIs from the official docs and javadoc. The security rules below apply; no comments in code; no magic values. Test PDFs and certificates are generated locally and never committed.
@@ -57,7 +57,7 @@ This project is NOT a legally valid qualified electronic signature. Under Turkis
 
 ## Coding standards
 - Types: `interface`/`type` declarations live only in `*.types.ts` files (ESLint enforces it). Shared types: `src/shared.types.ts`.
-- Layers: CLI and the Express routes are the controller layer (input handling only). Database and Redis access sit in adapter files, like files and network. `src/signing`, `src/timestamp`, `src/verification` hold the business logic. Files, network and PDF library access sit in separate adapter files. Business logic does not read files or call HTTP directly.
+- Layers: CLI and the Express routes are the controller layer (input handling only). `src/signing`, `src/timestamp`, `src/verification` hold the business logic. Database, Redis, file, network and PDF library access sit in separate adapter files. Business logic does not read files or call HTTP directly.
 - Functions with more than one argument take one typed parameter object (`fn({ pdf, credentials })`).
 - No primitive obsession: use branded types (`Passphrase`, `PdfBytes`, ...) created by the guards in `src/shared.guards.ts`.
 - No `any`, no type assertions (`as`) in `src` and `scripts`; narrow with type guards, `instanceof` and `in`.

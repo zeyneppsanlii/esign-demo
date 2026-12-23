@@ -61,7 +61,7 @@ export const HTTP_ERRORS = {
 export const NOTICE =
   'Test service. Self-signed certificates are expected to be untrusted. This is not a qualified electronic signature.';
 
-export const API_VERSION = '1.3.0';
+export const API_VERSION = '2.0.0';
 
 export const TRUST_PROXY_SETTING = 'trust proxy';
 export const RATE_LIMIT_HEADER_STANDARD = 'draft-7';

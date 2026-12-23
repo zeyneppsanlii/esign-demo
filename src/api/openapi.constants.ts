@@ -11,7 +11,7 @@ export const openApiDocument: OpenApiDocument = {
   info: {
     title: 'esign-demo API',
     version: API_VERSION,
-    description: `Verifies PAdES signatures in PDF files. ${NOTICE} Do not upload real documents: this is a public demo, files are processed in memory and not stored. Timestamps are reported as present but not checked.`,
+    description: `Verifies PAdES signatures in PDF files. ${NOTICE} Do not upload real documents: this is a public demo, PDFs sent to /verify are processed in memory, queued uploads are deleted after the check. Timestamps are reported as present but not checked.`,
   },
   tags: [
     { name: 'verification', description: 'Check the signature of a PDF' },
