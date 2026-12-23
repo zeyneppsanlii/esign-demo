@@ -94,7 +94,7 @@ export const DETAIL_TEXT = {
   invalid: 'İmza geçersiz: aşağıdaki denetimlerden biri geçmedi',
   selfSigned: 'Sertifika kendinden imzalı. İmzalayanın kimliği doğrulanmadı.',
   chainNotChecked: 'Sertifika zinciri kontrol edilmedi. İmzalayanın kimliği doğrulanmadı.',
-  notChecked: 'Sertifikanın süresi ve iptal durumu kontrol edilmedi.',
+  revocation: 'İptal durumu kontrol edilmedi.',
   checks: 'Denetimler',
   passed: 'Geçti',
   notPassed: 'Geçmedi',
@@ -128,3 +128,15 @@ export const CHECK_CLASS = { passed: 'state-passed', failed: 'state-failed' } as
 export const TIMESTAMP_CLASS = 'state-waiting';
 export const NO_ID = '';
 export const QUERY_ERROR = 'error';
+
+export const PERIOD_TEXT = {
+  within: 'Sertifika bugün süresi içinde.',
+  expired: 'Sertifikanın süresi dolmuş. İmza atıldığında geçerli olup olmadığı kanıtlanmadı.',
+  notYetValid: 'Sertifikanın geçerlilik süresi henüz başlamamış.',
+} as const;
+export const PERIOD_CLASS = {
+  within: 'period',
+  expired: 'period period-warning',
+  notYetValid: 'period period-warning',
+} as const;
+export const PERIOD = { within: 'within', expired: 'expired', notYetValid: 'notYetValid' } as const;

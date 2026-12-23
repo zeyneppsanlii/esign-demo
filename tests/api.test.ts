@@ -68,6 +68,7 @@ describe('POST /verify', () => {
       certificate: { selfSigned: true },
       timestamp: 'none',
     });
+    expect(body).toHaveProperty('certificate.validityWhenChecked', 'within');
     expect(body).toHaveProperty('certificate.serialNumber', expect.stringMatching(/^\d+$/));
     expect(body).toHaveProperty('claimedSigningTime', expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/));
     expect(JSON.stringify(body)).toContain('not a qualified electronic signature');

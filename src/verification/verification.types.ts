@@ -6,6 +6,7 @@ export type ByteRange = readonly [number, number, number, number];
 
 export interface VerifyPdfCommand {
   pdf: PdfBytes;
+  now?: Date;
 }
 
 export interface ExtractedSignature {
@@ -58,6 +59,20 @@ export interface CertificateSummary {
   validFrom: Date;
   validTo: Date;
   serialNumber: string;
+  validityWhenChecked: CertificateValidity;
+}
+
+export type CertificateValidity = 'within' | 'expired' | 'not-yet-valid';
+
+export interface ValidityCommand {
+  validFrom: Date;
+  validTo: Date;
+  now: Date;
+}
+
+export interface CertificateSummaryCommand {
+  certificate: X509Certificate;
+  now: Date;
 }
 
 export interface SignatureDetails {

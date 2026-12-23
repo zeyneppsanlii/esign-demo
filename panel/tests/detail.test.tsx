@@ -31,7 +31,7 @@ const report = {
     issuer: 'O=esign-demo (fake), CN=TEST Signer',
     selfSigned: true,
     validFrom: '2026-12-02T20:02:00.000Z',
-    validTo: '2027-12-02T20:02:00.000Z',
+    validTo: '2999-12-02T20:02:00.000Z',
     serialNumber: '144045813060686443534023486575937802388',
   },
   claimedSigningTime: '2026-12-02T20:05:44.000Z',
@@ -175,10 +175,27 @@ describe('record detail', () => {
     expect(window.location.pathname).toBe('/');
   });
 
-  it('says that certificate expiry and revocation were not checked', async () => {
+  it('says that the certificate is within its period and revocation was not checked', async () => {
     await open();
     await screen.findByText(/İmza geçerli/);
-    expect(page()).toContain('Sertifikanın süresi ve iptal durumu kontrol edilmedi.');
+    expect(page()).toContain('Sertifika bugün süresi içinde.');
+    expect(page()).toContain('İptal durumu kontrol edilmedi.');
+  });
+
+  it.each([
+    [
+      { validTo: '2020-01-01T00:00:00.000Z' },
+      'Sertifikanın süresi dolmuş. İmza atıldığında geçerli olup olmadığı kanıtlanmadı.',
+    ],
+    [{ validFrom: '2998-01-01T00:00:00.000Z' }, 'Sertifikanın geçerlilik süresi henüz başlamamış.'],
+  ])('warns about the period %o and keeps the integrity verdict', async (period, warning) => {
+    detailAnswers = [
+      detail({ report: { ...report, certificate: { ...report.certificate, ...period } } }),
+    ];
+    await open();
+    expect(await screen.findByText(warning)).toBeTruthy();
+    expect(screen.getByText(/İmza geçerli/)).toBeTruthy();
+    expect(page()).not.toContain('bugün süresi içinde');
   });
 
   it('presents the certificate name as unverified', async () => {

@@ -1,3 +1,4 @@
+import { certificatePeriod } from './certificatePeriod.ts';
 import { formatDate } from './format.ts';
 import {
   CHECK_CLASS,
@@ -5,6 +6,8 @@ import {
   CHECK_TEXT,
   DETAIL_TEXT,
   NO_TIMESTAMP,
+  PERIOD_CLASS,
+  PERIOD_TEXT,
   SEPARATORS,
   TIMESTAMP_CLASS,
   TIMESTAMP_TEXT,
@@ -14,6 +17,7 @@ import type { ReportProps } from './records.types.ts';
 
 export function ReportView({ report }: ReportProps) {
   const { certificate, checks, claimedSigningTime } = report;
+  const period = certificatePeriod({ certificate, now: new Date() });
   return (
     <>
       <div className={report.valid ? VERDICT_CLASS.valid : VERDICT_CLASS.invalid}>
@@ -21,7 +25,8 @@ export function ReportView({ report }: ReportProps) {
           <strong>{report.valid ? DETAIL_TEXT.valid : DETAIL_TEXT.invalid}</strong>
         </p>
         <p>{certificate.selfSigned ? DETAIL_TEXT.selfSigned : DETAIL_TEXT.chainNotChecked}</p>
-        <p>{DETAIL_TEXT.notChecked}</p>
+        <p className={PERIOD_CLASS[period]}>{PERIOD_TEXT[period]}</p>
+        <p>{DETAIL_TEXT.revocation}</p>
       </div>
       <h3>{DETAIL_TEXT.checks}</h3>
       <table className="records">

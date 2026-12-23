@@ -100,6 +100,11 @@ export const openApiDocument: OpenApiDocument = {
               validFrom: { type: 'string', format: 'date-time' },
               validTo: { type: 'string', format: 'date-time' },
               serialNumber: { type: 'string', description: 'Decimal' },
+              validityWhenChecked: {
+                type: 'string',
+                enum: ['within', 'expired', 'not-yet-valid'],
+                description: 'Against the time of this check, not of signing; not part of valid',
+              },
             },
           },
           claimedSigningTime: {

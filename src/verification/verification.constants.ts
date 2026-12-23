@@ -13,3 +13,8 @@ export const HEX_SERIAL_PATTERN = /^[0-9a-f]+$/i;
 export const UTC_DESIGNATOR = 'Z';
 export const ISO_UTC_TEMPLATE = '$1-$2-$3T$4:$5:$6Z';
 export const ISO_OFFSET_TEMPLATE = '$1-$2-$3T$4:$5:$6$7:$8';
+export const CERTIFICATE_VALIDITY = {
+  within: 'within',
+  expired: 'expired',
+  notYetValid: 'not-yet-valid',
+} as const;

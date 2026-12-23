@@ -14,6 +14,7 @@ export function toVerifyResponse(report: VerificationReport): VerifyResponseBody
       validFrom: certificate.validFrom.toISOString(),
       validTo: certificate.validTo.toISOString(),
       serialNumber: certificate.serialNumber,
+      validityWhenChecked: certificate.validityWhenChecked,
     },
     claimedSigningTime: report.signature.claimedSigningTime?.toISOString() ?? null,
     timestamp:

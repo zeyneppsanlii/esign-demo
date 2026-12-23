@@ -75,3 +75,8 @@ export interface DetailProps {
 export interface ReportProps {
   report: Report;
 }
+
+export interface PeriodCommand {
+  certificate: ReportCertificate;
+  now: Date;
+}

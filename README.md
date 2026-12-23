@@ -323,6 +323,7 @@ Scanning `pom.xml` directly is not enough: OSV-Scanner then reads only the 7 dir
 
 ## Known gaps
 
+- The signer certificate's validity period is only compared with the current time (`certificate.validityWhenChecked` in the API, a warning in the panel) and does not change `valid`. Whether it was valid when the document was signed is not proven; the CLI does not show this yet.
 - No revocation checking (CRL or OCSP) for the signer or the TSA, and no long-term validation (PAdES-B-LT, B-LTA, which need the PDF's Document Security Store, also called DSS). The Java validator also runs offline, without EU trusted lists or revocation lookups.
 - One signature per PDF. Signing an already signed PDF is refused, because `pdf-lib` rewrites the whole file.
 - Signer keys must be RSA. Timestamp tokens may use RSA or ECDSA.

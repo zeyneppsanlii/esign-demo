@@ -4,7 +4,10 @@ import type { VerificationRepository } from '../database/database.types.ts';
 import type { VerificationQueue } from '../queue/queue.types.ts';
 import type { UserId } from '../shared.types.ts';
 import type { UploadStore } from '../storage/storage.types.ts';
-import type { VerificationChecks } from '../verification/verification.types.ts';
+import type {
+  CertificateValidity,
+  VerificationChecks,
+} from '../verification/verification.types.ts';
 
 export interface CreateAppOptions {
   rateLimitMax?: number;
@@ -90,6 +93,7 @@ export interface VerifyResponseBody {
     validFrom: string;
     validTo: string;
     serialNumber: string;
+    validityWhenChecked: CertificateValidity;
   };
   claimedSigningTime: string | null;
   timestamp: TimestampPresence;

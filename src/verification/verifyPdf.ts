@@ -10,7 +10,7 @@ import {
 } from './verificationChecks.ts';
 import type { VerificationReport, VerifyPdfCommand } from './verification.types.ts';
 
-export function verifyPdf({ pdf }: VerifyPdfCommand): VerificationReport {
+export function verifyPdf({ pdf, now = new Date() }: VerifyPdfCommand): VerificationReport {
   const { byteRange, signedBytes, cms, claimedSigningTime } = extractSignature({ pdf });
   const parsed = readCms(cms);
   const { certificateDer, x509: certificate } = parsed;
@@ -27,7 +27,7 @@ export function verifyPdf({ pdf }: VerifyPdfCommand): VerificationReport {
   return {
     valid: Object.values(checks).every((passed) => passed),
     checks,
-    certificate: summarizeCertificate(certificate),
+    certificate: summarizeCertificate({ certificate, now }),
     signature: {
       value: Buffer.from(parsed.signerInfo.signature.valueBlock.valueHexView),
       ...(timestampToken && { timestampToken }),

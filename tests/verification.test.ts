@@ -122,6 +122,21 @@ describe('verifyPdf: certificate serial number and claimed signing time', () => 
   );
 });
 
+describe('verifyPdf: certificate validity period', () => {
+  const day = 24 * 60 * 60 * 1000;
+  const period = () => verifyPdf({ pdf: toPdfBytes(signed) }).certificate;
+
+  it.each([
+    ['not-yet-valid', () => new Date(period().validFrom.getTime() - day)],
+    ['within', () => new Date(period().validFrom.getTime() + day)],
+    ['expired', () => new Date(period().validTo.getTime() + day)],
+  ])('reports %s without changing the verdict', (expected, now) => {
+    const report = verifyPdf({ pdf: toPdfBytes(signed), now: now() });
+    expect(report.certificate.validityWhenChecked).toBe(expected);
+    expect(report.valid).toBe(true);
+  });
+});
+
 describe('verifyPdf: tampering', () => {
   it('detects a changed document byte through the digest', () => {
     const tampered = tamperAt(signed, 7);
