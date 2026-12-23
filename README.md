@@ -264,7 +264,7 @@ Commit messages follow [Conventional Commits](https://www.conventionalcommits.or
 | `staging`     | The next release, under test | `development`                     |
 | `main`        | Releasable versions and tags | `staging`, or a `hotfix/*` branch |
 
-Releases are tagged `vMAJOR.MINOR.PATCH` on `main`. A `hotfix/*` branch starts from `main`, is merged back into `main`, and is then carried into `staging` and `development`. There is no staging server and nothing is deployed yet; the branches are not protected on GitHub.
+Releases are tagged `vMAJOR.MINOR.PATCH` on `main`. A `hotfix/*` branch starts from `main`, is merged back into `main`, and is then carried into `staging` and `development`. There is no staging server and nothing is deployed yet; the branches are not protected on GitHub. A local `pre-commit` hook (`husky`) refuses commits made directly on `main` or `staging`; it can be skipped on purpose with `git commit --no-verify` and does not replace server side protection.
 
 ## npm audit (2026-12-02)
 
