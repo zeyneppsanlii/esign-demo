@@ -17,8 +17,8 @@ const SECONDS_IN_MS = 1000;
 
 export const TIMESTAMP_REQUEST_VERSION = 1;
 export const NONCE_BYTES = 8;
-export const NONCE_FIRST_BYTE_MASK = 0x7f;
-export const NONCE_LAST_BYTE_FLAG = 0x01;
+export const NONCE_FIRST_BYTE_MASK = 0x3f;
+export const NONCE_FIRST_BYTE_FLAG = 0x40;
 
 export const REQUEST_CONTENT_TYPE = 'application/timestamp-query';
 export const REPLY_CONTENT_TYPE = 'application/timestamp-reply';

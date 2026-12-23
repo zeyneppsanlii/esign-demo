@@ -3,7 +3,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { buildTimestampRequest } from '../src/timestamp/timestampRequest.ts';
+import { buildTimestampRequest, toPositiveNonce } from '../src/timestamp/timestampRequest.ts';
 
 const signatureValue = randomBytes(256);
 
@@ -55,5 +55,23 @@ describe('buildTimestampRequest', () => {
     );
     expect(new Set(nonces).size).toBe(20);
     expect(nonces.every((nonce) => nonce > 0n && nonce < 2n ** 63n)).toBe(true);
+  });
+});
+
+describe('toPositiveNonce', () => {
+  it.each(['0000000000000000', '0011223344556677', '8011223344556677', 'ffffffffffffffff'])(
+    'gives a positive, minimally encoded DER integer for the bytes %s',
+    (hex) => {
+      const nonce = toPositiveNonce(Buffer.from(hex, 'hex'));
+      expect(nonce).toHaveLength(8);
+      expect(nonce.readUInt8(0)).toBeGreaterThan(0);
+      expect(nonce.readUInt8(0)).toBeLessThan(0x80);
+    },
+  );
+
+  it('does not change the given bytes', () => {
+    const random = Buffer.alloc(8);
+    toPositiveNonce(random);
+    expect(random).toEqual(Buffer.alloc(8));
   });
 });
