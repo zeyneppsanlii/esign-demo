@@ -12,7 +12,7 @@ export function AuthScreen({ onSignedIn }: AuthScreenProps) {
   const isRegistration = mode === AUTH_MODE.register;
 
   return (
-    <section>
+    <section className="card auth">
       <h2>{text.heading}</h2>
       <Formik
         key={mode}

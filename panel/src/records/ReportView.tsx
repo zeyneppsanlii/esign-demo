@@ -1,3 +1,4 @@
+import { VerdictFail, VerdictPass } from '../art/Icons.tsx';
 import { certificatePeriod } from './certificatePeriod.ts';
 import { formatDate } from './format.ts';
 import {
@@ -21,6 +22,7 @@ export function ReportView({ report }: ReportProps) {
   return (
     <>
       <div className={report.valid ? VERDICT_CLASS.valid : VERDICT_CLASS.invalid}>
+        {report.valid ? <VerdictPass /> : <VerdictFail />}
         <p>
           <strong>{report.valid ? DETAIL_TEXT.valid : DETAIL_TEXT.invalid}</strong>
         </p>

@@ -34,6 +34,10 @@ export const RECORDS_TEXT = {
   fileLabel: 'PDF dosyası',
   fileHint: 'En fazla 10 MiB. Dosya saklanmaz; yalnızca özeti, boyutu ve sonucu tutulur.',
   upload: 'PDF yükle',
+  newCheck: 'Belge incele',
+  dropHere: 'PDF dosyasını buraya bırakın ya da',
+  choose: 'Dosya seç',
+  oneFile: 'Tek bir dosya bırakın.',
   uploading: 'Yükleniyor…',
   loading: 'Kayıtlar yükleniyor…',
   empty: 'Henüz kaydınız yok.',
@@ -140,3 +144,5 @@ export const PERIOD_CLASS = {
   notYetValid: 'period period-warning',
 } as const;
 export const PERIOD = { within: 'within', expired: 'expired', notYetValid: 'notYetValid' } as const;
+export const PAGE_DRAG_EVENTS = ['dragover', 'drop'] as const;
+export const DROP_CLASS = { idle: 'drop', over: 'drop drop-over' } as const;

@@ -35,11 +35,13 @@ export function Records({ token, onExpired }: RecordsProps) {
         <Route
           path={HOME_ROUTE}
           element={
-            <section>
-              <h2>{RECORDS_TEXT.heading}</h2>
+            <>
               <UploadForm token={token} />
-              <RecordList token={token} />
-            </section>
+              <section className="card">
+                <h2>{RECORDS_TEXT.heading}</h2>
+                <RecordList token={token} />
+              </section>
+            </>
           }
         />
         <Route path={DETAIL_ROUTE} element={<RecordDetailPage token={token} />} />

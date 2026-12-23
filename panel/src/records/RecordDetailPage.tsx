@@ -52,7 +52,7 @@ export function RecordDetailPage({ token }: TokenProps) {
   });
 
   return (
-    <section>
+    <section className="card">
       <Link to={HOME_ROUTE}>{DETAIL_TEXT.back}</Link>
       {record.isPending && <p>{DETAIL_TEXT.loading}</p>}
       {record.isError && (

@@ -1,8 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type SubmitEvent } from 'react';
+import { DropArea } from './DropArea.tsx';
 import {
   MAX_PDF_BYTES,
-  PDF_CONTENT_TYPE,
   RECORDS_QUERY_KEY,
   RECORDS_TEXT,
   UPLOAD_FAILURES,
@@ -22,7 +22,6 @@ export function UploadForm({ token }: TokenProps) {
 
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const form = event.currentTarget;
     upload.reset();
     if (!file) {
       setProblem(RECORDS_TEXT.chooseFile);
@@ -32,7 +31,6 @@ export function UploadForm({ token }: TokenProps) {
       setProblem(undefined);
       upload.mutate(file, {
         onSuccess: () => {
-          form.reset();
           setFile(undefined);
         },
       });
@@ -50,15 +48,15 @@ export function UploadForm({ token }: TokenProps) {
       : undefined);
 
   return (
-    <form className="upload" onSubmit={submit} noValidate>
-      <label htmlFor="pdf">{RECORDS_TEXT.fileLabel}</label>
-      <input
-        id="pdf"
-        type="file"
-        accept={PDF_CONTENT_TYPE}
-        onChange={(event) => {
-          setFile(event.target.files?.[0]);
-          setProblem(undefined);
+    <form className="card upload" onSubmit={submit} noValidate>
+      <h2>{RECORDS_TEXT.newCheck}</h2>
+      <DropArea
+        file={file}
+        onFiles={([first, ...others]) => {
+          upload.reset();
+          const tooMany = others.length > 0;
+          setFile(tooMany ? undefined : first);
+          setProblem(tooMany ? RECORDS_TEXT.oneFile : undefined);
         }}
       />
       <p className="hint">{RECORDS_TEXT.fileHint}</p>

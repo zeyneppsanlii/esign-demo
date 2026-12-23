@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App.tsx';
@@ -211,5 +211,34 @@ describe('upload', () => {
     const user = await start();
     await upload(user, pdf());
     expect((await screen.findByRole('alert')).textContent).toBe(message);
+  });
+
+  const drop = (...files: File[]) =>
+    fireEvent.drop(screen.getByTestId('drop-area'), { dataTransfer: { files } });
+
+  it('takes a file dropped on the area and shows its name', async () => {
+    const user = await start();
+    await screen.findByLabelText('PDF dosyası');
+    const file = pdf('dropped.pdf');
+    drop(file);
+    expect(screen.getByText('dropped.pdf')).toBeTruthy();
+    await upload(user);
+    const [[, init] = []] = uploads();
+    expect(init?.body).toBe(file);
+  });
+
+  it('takes one file at a time', async () => {
+    await start();
+    await screen.findByLabelText('PDF dosyası');
+    drop(pdf('one.pdf'), pdf('two.pdf'));
+    expect((await screen.findByRole('alert')).textContent).toBe('Tek bir dosya bırakın.');
+    expect(screen.queryByText('one.pdf')).toBeNull();
+  });
+
+  it('does not let a file dropped beside the area replace the page', async () => {
+    await start();
+    await screen.findByLabelText('PDF dosyası');
+    expect(fireEvent.dragOver(window)).toBe(false);
+    expect(fireEvent.drop(window)).toBe(false);
   });
 });

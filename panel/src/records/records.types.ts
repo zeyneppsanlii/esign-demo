@@ -80,3 +80,8 @@ export interface PeriodCommand {
   certificate: ReportCertificate;
   now: Date;
 }
+
+export interface DropAreaProps {
+  file: File | undefined;
+  onFiles: (files: File[]) => void;
+}

@@ -1,5 +1,10 @@
 export const APP_TEXT = {
   title: 'İmza doğrulama',
+  points: [
+    'Belge imzadan sonra değişmiş mi',
+    'İmza matematiksel olarak doğru mu',
+    'Sertifikada ne yazıyor',
+  ],
   intro: 'İmzalı bir PDF yükleyin; imzadan sonra değişip değişmediğini görün.',
   notice:
     'Test hizmetidir. Nitelikli elektronik imza doğrulaması değildir ve hukuki görüş yerine geçmez.',
