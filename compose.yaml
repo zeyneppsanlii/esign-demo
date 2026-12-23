@@ -1,5 +1,16 @@
 name: esign-demo
 
+x-locked: &locked
+  read_only: true
+  cap_drop: ['ALL']
+  security_opt: ['no-new-privileges']
+  tmpfs: ['/tmp']
+
+x-data-access: &data-access
+  POSTGRES_HOST: postgres
+  POSTGRES_PORT: '5432'
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+
 services:
   postgres:
     image: postgres:17-alpine
@@ -39,6 +50,63 @@ services:
       timeout: 3s
       retries: 10
 
+  migrate:
+    <<: *locked
+    profiles: ['app']
+    build:
+      context: .
+      target: migrate
+    image: esign-demo:migrate
+    environment: *data-access
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    <<: *locked
+    profiles: ['app']
+    build: .
+    image: esign-demo:compose
+    environment:
+      <<: *data-access
+      REDIS_HOST: redis
+      REDIS_PORT: '6379'
+      REDIS_DB: '2'
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}
+      UPLOAD_DIR: /data/uploads
+      JWT_SECRET: ${JWT_SECRET:-}
+    volumes:
+      - uploads:/data/uploads
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+  worker:
+    <<: *locked
+    profiles: ['app']
+    image: esign-demo:compose
+    pull_policy: never
+    command: ['node', 'dist/worker/main.js']
+    healthcheck:
+      disable: true
+    environment:
+      <<: *data-access
+      REDIS_HOST: redis
+      REDIS_PORT: '6379'
+      REDIS_DB: '2'
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}
+      UPLOAD_DIR: /data/uploads
+    volumes:
+      - uploads:/data/uploads
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
 volumes:
+  uploads:
   postgres-data:
   redis-data:

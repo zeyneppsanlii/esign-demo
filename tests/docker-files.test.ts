@@ -47,7 +47,8 @@ describe('Docker image rules', () => {
   it('uses the Node major from .nvmrc, with a pinned tag, in every stage', () => {
     const images = instructions
       .filter((line) => line.startsWith(FROM))
-      .map((line) => line.slice(FROM.length).split(' ')[0]);
+      .map((line) => line.slice(FROM.length).split(' ')[0])
+      .filter((image) => image !== 'build');
     expect(images.length).toBeGreaterThanOrEqual(MULTI_STAGE_MIN_STAGES);
     expect(images.every((image) => image === `node:${nodeMajor}-slim`)).toBe(true);
   });
@@ -80,6 +81,13 @@ describe('Docker image rules', () => {
     expect(stage.some((line) => line.startsWith(CMD) && line.includes('dist/api/server.js'))).toBe(
       true,
     );
+  });
+});
+
+describe('upload folder in the image', () => {
+  it('belongs to the unprivileged user and is closed to others', () => {
+    const stage = finalStage().join('\n');
+    expect(stage).toContain('install -d -o node -g node -m 700 /data/uploads');
   });
 });
 
