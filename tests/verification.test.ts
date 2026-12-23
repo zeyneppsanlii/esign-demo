@@ -7,6 +7,7 @@ import { createTestIdentity } from '../scripts/lib/testIdentity.ts';
 import { toPassphrase, toPdfBytes } from '../src/shared.guards.ts';
 import type { SigningCredentials } from '../src/shared.types.ts';
 import { signPdf } from '../src/signing/signPdf.ts';
+import { parseSigningTime } from '../src/verification/signingTime.ts';
 import { verifyPdf } from '../src/verification/verifyPdf.ts';
 import { inspectSignedPdf } from './helpers/signedPdfInspector.ts';
 
@@ -83,6 +84,42 @@ describe('verifyPdf: untouched document', () => {
     expect(certificate.selfSigned).toBe(true);
     expect(certificate.validTo.getTime()).toBeGreaterThan(certificate.validFrom.getTime());
   });
+});
+
+describe('verifyPdf: certificate serial number and claimed signing time', () => {
+  it('gives the serial number as the decimal form of what openssl reads', () => {
+    const output = execFileSync('openssl', ['x509', '-noout', '-serial'], {
+      input: credentials.certPem,
+    }).toString();
+    const expected = BigInt(`0x${output.trim().replace('serial=', '')}`).toString();
+    expect(verifyPdf({ pdf: toPdfBytes(signed) }).certificate.serialNumber).toBe(expected);
+  });
+
+  it('reads the time the signer wrote into the signature dictionary', async () => {
+    const signingTime = new Date('2026-05-04T10:20:30Z');
+    const pdf = await signPdf({
+      pdf: toPdfBytes(await createSamplePdf()),
+      credentials,
+      signingTime,
+    });
+    const report = verifyPdf({ pdf: toPdfBytes(pdf) });
+    expect(report.signature.claimedSigningTime).toEqual(signingTime);
+  });
+
+  it.each([
+    ["/M (D:20261202230544+03'00')", '2026-12-02T20:05:44.000Z'],
+    ["/M (D:20261202150544-05'00)", '2026-12-02T20:05:44.000Z'],
+    ['/M(D:20261202200544Z)', '2026-12-02T20:05:44.000Z'],
+  ])('understands %s', (entry, expected) => {
+    expect(parseSigningTime(entry)?.toISOString()).toBe(expected);
+  });
+
+  it.each(['/Name (TEST)', '/M (D:20261202200544)', '/M (D:20261302200544Z)', '/M (yesterday)'])(
+    'gives no time for %s',
+    (entry) => {
+      expect(parseSigningTime(entry)).toBeUndefined();
+    },
+  );
 });
 
 describe('verifyPdf: tampering', () => {

@@ -13,7 +13,9 @@ export function toVerifyResponse(report: VerificationReport): VerifyResponseBody
       selfSigned: certificate.selfSigned,
       validFrom: certificate.validFrom.toISOString(),
       validTo: certificate.validTo.toISOString(),
+      serialNumber: certificate.serialNumber,
     },
+    claimedSigningTime: report.signature.claimedSigningTime?.toISOString() ?? null,
     timestamp:
       report.signature.timestampToken === undefined
         ? TIMESTAMP_PRESENCE.none

@@ -5,8 +5,11 @@ import {
   BYTE_RANGE_LENGTH,
   BYTE_RANGE_PATTERN,
   CONTENTS_PATTERN,
+  OBJECT_END,
+  OBJECT_START,
   PADDING_BYTE,
 } from './verification.constants.ts';
+import { parseSigningTime } from './signingTime.ts';
 import type { ByteRange, ExtractedSignature, VerifyPdfCommand } from './verification.types.ts';
 
 function isByteRange(values: number[]): values is [number, number, number, number] {
@@ -14,7 +17,8 @@ function isByteRange(values: number[]): values is [number, number, number, numbe
 }
 
 export function extractSignature({ pdf }: VerifyPdfCommand): ExtractedSignature {
-  const matches = [...pdf.toString(ENCODING.latin1).matchAll(BYTE_RANGE_PATTERN)];
+  const text = pdf.toString(ENCODING.latin1);
+  const matches = [...text.matchAll(BYTE_RANGE_PATTERN)];
   const [match] = matches;
   if (!match) {
     throw new UserInputError('The PDF contains no signature.');
@@ -48,5 +52,15 @@ export function extractSignature({ pdf }: VerifyPdfCommand): ExtractedSignature 
     pdf.subarray(start, start + length1),
     pdf.subarray(offset2, offset2 + length2),
   ]);
-  return { byteRange, signedBytes, cms: padded.subarray(0, offset) };
+  const dictionary = text.slice(
+    text.lastIndexOf(OBJECT_START, match.index),
+    text.indexOf(OBJECT_END, offset2),
+  );
+  const claimedSigningTime = parseSigningTime(dictionary);
+  return {
+    byteRange,
+    signedBytes,
+    cms: padded.subarray(0, offset),
+    ...(claimedSigningTime && { claimedSigningTime }),
+  };
 }

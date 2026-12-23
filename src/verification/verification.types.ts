@@ -12,6 +12,7 @@ export interface ExtractedSignature {
   byteRange: ByteRange;
   signedBytes: Buffer;
   cms: Buffer;
+  claimedSigningTime?: Date;
 }
 
 export interface ParsedCms {
@@ -56,11 +57,13 @@ export interface CertificateSummary {
   selfSigned: boolean;
   validFrom: Date;
   validTo: Date;
+  serialNumber: string;
 }
 
 export interface SignatureDetails {
   value: Uint8Array;
   timestampToken?: Uint8Array;
+  claimedSigningTime?: Date;
 }
 
 export interface VerificationReport {

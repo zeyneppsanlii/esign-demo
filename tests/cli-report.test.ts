@@ -22,6 +22,7 @@ function outcome(overrides: Partial<VerifyOutcome> = {}, checks = passing): Veri
         subject: 'CN=TEST Signer',
         issuer: 'CN=TEST Signer',
         selfSigned: true,
+        serialNumber: '1234',
         validFrom: new Date('2026-01-01T00:00:00Z'),
         validTo: new Date('2027-01-01T00:00:00Z'),
       },

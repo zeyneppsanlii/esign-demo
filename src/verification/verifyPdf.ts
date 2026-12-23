@@ -11,7 +11,7 @@ import {
 import type { VerificationReport, VerifyPdfCommand } from './verification.types.ts';
 
 export function verifyPdf({ pdf }: VerifyPdfCommand): VerificationReport {
-  const { byteRange, signedBytes, cms } = extractSignature({ pdf });
+  const { byteRange, signedBytes, cms, claimedSigningTime } = extractSignature({ pdf });
   const parsed = readCms(cms);
   const { certificateDer, x509: certificate } = parsed;
 
@@ -31,6 +31,7 @@ export function verifyPdf({ pdf }: VerifyPdfCommand): VerificationReport {
     signature: {
       value: Buffer.from(parsed.signerInfo.signature.valueBlock.valueHexView),
       ...(timestampToken && { timestampToken }),
+      ...(claimedSigningTime && { claimedSigningTime }),
     },
   };
 }

@@ -89,7 +89,9 @@ export interface VerifyResponseBody {
     selfSigned: boolean;
     validFrom: string;
     validTo: string;
+    serialNumber: string;
   };
+  claimedSigningTime: string | null;
   timestamp: TimestampPresence;
   notice: string;
 }
