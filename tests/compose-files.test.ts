@@ -33,5 +33,6 @@ describe('compose file rules', () => {
 
   it('checks the health of both services', () => {
     expect(compose.match(/healthcheck:/g)).toHaveLength(2);
+    expect(compose).toContain("['CMD', 'redis-cli', '-e', 'ping']");
   });
 });
