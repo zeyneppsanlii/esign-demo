@@ -3,21 +3,28 @@ import {
   AUTH_BODY_LIMIT_BYTES,
   LOGIN_PATH,
   NO_STORE_HEADER,
+  PDF_BODY_LIMIT_BYTES,
+  PDF_CONTENT_TYPE,
   REGISTER_PATH,
   VERIFICATION_PATH,
   VERIFICATIONS_PATH,
 } from './api.constants.ts';
 import type { AccountRouterOptions } from './api.types.ts';
-import { requireUser } from './authenticate.ts';
+import { requireToken, requireUser } from './authenticate.ts';
 import { loginHandler, registerHandler } from './authRoutes.ts';
 import { detailHandler, listHandler } from './recordRoutes.ts';
+import { uploadHandler } from './uploadRoute.ts';
 
 const noStore: RequestHandler = (_request, response, next) => {
   response.set(NO_STORE_HEADER);
   next();
 };
 
-export function createAccountRouter({ accounts, authLimiter }: AccountRouterOptions): Router {
+export function createAccountRouter({
+  accounts,
+  authLimiter,
+  uploadLimiter,
+}: AccountRouterOptions): Router {
   const { service, tokens, verifications } = accounts;
   const router = Router();
   const json = express.json({ limit: AUTH_BODY_LIMIT_BYTES });
@@ -33,6 +40,14 @@ export function createAccountRouter({ accounts, authLimiter }: AccountRouterOpti
     VERIFICATION_PATH,
     noStore,
     requireUser({ tokens, handler: detailHandler(verifications) }),
+  );
+  router.post(
+    VERIFICATIONS_PATH,
+    noStore,
+    uploadLimiter,
+    requireToken(tokens),
+    express.raw({ type: PDF_CONTENT_TYPE, limit: PDF_BODY_LIMIT_BYTES }),
+    requireUser({ tokens, handler: uploadHandler(accounts) }),
   );
   return router;
 }

@@ -11,6 +11,7 @@ describe('HTTP_ERRORS', () => {
       payloadTooLarge: { status: 413, code: 'payload_too_large' },
       unsupportedMediaType: { status: 415, code: 'unsupported_media_type' },
       rateLimited: { status: 429, code: 'rate_limited' },
+      unavailable: { status: 503, code: 'unavailable' },
       internalError: { status: 500, code: 'internal_error' },
     });
   });

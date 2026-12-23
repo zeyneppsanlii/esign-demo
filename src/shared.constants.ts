@@ -31,3 +31,5 @@ export const SHA256_HEX_PATTERN = /^[0-9a-f]{64}$/;
 export const MIN_PASSWORD_LENGTH = 12;
 export const MAX_PASSWORD_LENGTH = 128;
 export const MIN_JWT_SECRET_LENGTH = 32;
+export const MAX_FILE_NAME_LENGTH = 255;
+export const FILE_NAME_PATTERN = /^[^/\\\p{Cc}]+$/u;

@@ -8,6 +8,7 @@ export type PrivateKeyPem = Brand<string, 'PrivateKeyPem'>;
 export type CertificatePem = Brand<string, 'CertificatePem'>;
 export type PdfBytes = Brand<Buffer, 'PdfBytes'>;
 export type Email = Brand<string, 'Email'>;
+export type FileName = Brand<string, 'FileName'>;
 export type Password = Brand<string, 'Password'>;
 export type JwtSecret = Brand<string, 'JwtSecret'>;
 export type UserId = Brand<string, 'UserId'>;

@@ -1,7 +1,9 @@
 import {
   CERTIFICATE_PEM_HEADER,
   EMAIL_PATTERN,
+  FILE_NAME_PATTERN,
   MAX_EMAIL_LENGTH,
+  MAX_FILE_NAME_LENGTH,
   MAX_PASSWORD_LENGTH,
   MIN_JWT_SECRET_LENGTH,
   MIN_PASSWORD_LENGTH,
@@ -16,6 +18,7 @@ import { UserInputError } from './shared.errors.ts';
 import type {
   CertificatePem,
   Email,
+  FileName,
   JwtSecret,
   Password,
   Passphrase,
@@ -140,4 +143,16 @@ export function toJwtSecret(value: string): JwtSecret {
     throw new Error(`JWT_SECRET must have at least ${String(MIN_JWT_SECRET_LENGTH)} characters.`);
   }
   return value;
+}
+
+function isFileName(value: string): value is FileName {
+  return value.length <= MAX_FILE_NAME_LENGTH && FILE_NAME_PATTERN.test(value);
+}
+
+export function toFileName(value: string): FileName {
+  const name = value.trim();
+  if (!isFileName(name)) {
+    throw new UserInputError('The file name is not valid.');
+  }
+  return name;
 }

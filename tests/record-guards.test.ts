@@ -1,4 +1,10 @@
-import { toEmail, toSha256Hex, toUserId, toVerificationId } from '../src/shared.guards.ts';
+import {
+  toEmail,
+  toFileName,
+  toSha256Hex,
+  toUserId,
+  toVerificationId,
+} from '../src/shared.guards.ts';
 
 describe('record guards', () => {
   it('normalises an e-mail address', () => {
@@ -32,4 +38,17 @@ describe('record guards', () => {
     expect(toSha256Hex('a'.repeat(64))).toBe('a'.repeat(64));
     expect(() => toSha256Hex('a'.repeat(40))).toThrow('SHA-256');
   });
+});
+
+describe('file names', () => {
+  it('keeps an ordinary name', () => {
+    expect(toFileName(' sözleşme 1.pdf ')).toBe('sözleşme 1.pdf');
+  });
+
+  it.each(['', '  ', 'a/b.pdf', 'a\\b.pdf', 'a\0.pdf', 'x'.repeat(256)])(
+    'rejects the name %j',
+    (value) => {
+      expect(() => toFileName(value)).toThrow('file name');
+    },
+  );
 });

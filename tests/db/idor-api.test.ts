@@ -8,6 +8,7 @@ import { createUserRepository } from '../../src/database/userRepository.ts';
 import { createVerificationRepository } from '../../src/database/verificationRepository.ts';
 import { toJwtSecret, toSha256Hex, toUserId } from '../../src/shared.guards.ts';
 import { startApi } from '../helpers/apiServer.ts';
+import { createFakeAccounts } from '../helpers/fakeAccounts.ts';
 import type { RunningApi } from '../helpers/apiServer.types.ts';
 
 const database = createDatabase(buildDatabaseUrl({ ...process.env, POSTGRES_DB: 'esign_test' }));
@@ -36,7 +37,7 @@ async function signUp(): Promise<{ id: string; headers: { authorization: string 
 
 beforeAll(async () => {
   api = await startApi({
-    accounts: { service, tokens, verifications },
+    accounts: { ...createFakeAccounts().accounts, service, tokens, verifications },
     rateLimitMax: 1000,
     authRateLimitMax: 1000,
   });

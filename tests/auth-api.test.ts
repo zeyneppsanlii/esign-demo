@@ -1,27 +1,8 @@
-import { randomBytes } from 'node:crypto';
-import { createAccountService } from '../src/auth/accounts.ts';
-import { passwordHasher } from '../src/auth/passwordHashing.ts';
-import { createTokenService } from '../src/auth/tokens.ts';
-import type { VerificationRepository } from '../src/database/database.types.ts';
-import { toJwtSecret } from '../src/shared.guards.ts';
 import { startApi } from './helpers/apiServer.ts';
 import type { RunningApi } from './helpers/apiServer.types.ts';
-import { createFakeUsers } from './helpers/fakeUsers.ts';
+import { createFakeAccounts } from './helpers/fakeAccounts.ts';
 
-const noRecords: VerificationRepository = {
-  create: () => Promise.reject(new Error('unused')),
-  find: () => Promise.resolve(undefined),
-  list: () => Promise.resolve([]),
-  complete: () => Promise.resolve(false),
-  fail: () => Promise.resolve(false),
-};
-
-const tokens = createTokenService(toJwtSecret(randomBytes(32).toString('hex')));
-const accounts = {
-  service: createAccountService({ users: createFakeUsers(), hasher: passwordHasher, tokens }),
-  tokens,
-  verifications: noRecords,
-};
+const { accounts } = createFakeAccounts();
 const credentials = { email: 'fake.user@example.com', password: 'a-long-fake-password' };
 
 let api: RunningApi;

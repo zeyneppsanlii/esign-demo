@@ -271,7 +271,20 @@ Releases are tagged `vMAJOR.MINOR.PATCH` on `main`. A `hotfix/*` branch starts f
 
 PostgreSQL and Redis run with `docker compose up -d --wait` (set `POSTGRES_PASSWORD` and `REDIS_PASSWORD` in `.env` first). `npm run db:migrate` applies the Prisma schema; `npm run test:db` runs the repository tests against a separate `esign_test` database. `npm test` needs no database. The uploaded PDF is never stored, and every record query is filtered by its owner.
 
-With `POSTGRES_PASSWORD` and `JWT_SECRET` (32+ random characters) set, `npm run dev` also offers `POST /auth/register`, `POST /auth/login`, `GET /verifications` and `GET /verifications/{id}`; without them only `/verify` is served, as before. Run `npm run db:migrate` first.
+With `POSTGRES_PASSWORD` and `JWT_SECRET` (32+ random characters) set, `npm run dev` also offers `POST /auth/register`, `POST /auth/login`, `GET /verifications` and `GET /verifications/{id}`; without them only `/verify` is served, as before. Run `npm run db:migrate` first. Accounts also need `REDIS_PASSWORD`.
+
+`POST /verifications?fileName=contract.pdf` (body: the PDF, `Content-Type: application/pdf`) answers `202` with an id. A second process does the verification:
+
+```bash
+npm run worker
+```
+
+`GET /verifications/{id}` then shows `COMPLETED` with the report, or `FAILED` (not a signed PDF, or an error after 3 attempts).
+
+- The PDF waits in a private temporary file (`UPLOAD_DIR`) and is deleted when the job ends. Only the record id and owner id go through Redis.
+- If the queue cannot be reached within 5 seconds the upload answers `503` and nothing is kept.
+- Known gap: if the worker is not running, or a process dies in the middle of an upload, the temporary file stays until it is processed or removed by hand. The API and the worker must see the same `UPLOAD_DIR`, which must be a directory only its owner can access (mode 700).
+- Known gap: there is no limit on how many uploads one user can have waiting (only the request rate limit), so a stopped worker lets the disk fill.
 
 - Passwords are 12 to 128 characters and stored as `argon2id` hashes.
 - Login returns a 15 minute token (HS256; issuer, audience and expiry checked). There is no refresh or revocation: a stolen token works until it expires.

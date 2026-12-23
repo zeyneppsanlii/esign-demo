@@ -1,4 +1,5 @@
 import type { OpenApiDocument } from './api.types.ts';
+import { PDF_CONTENT_TYPE } from './api.constants.ts';
 import { openApiDocument } from './openapi.constants.ts';
 
 const failure = (description: string): object => ({
@@ -60,6 +61,25 @@ export const openApiDocumentWithAccounts: OpenApiDocument = {
       },
     },
     '/verifications': {
+      post: {
+        summary: 'Upload a PDF to be verified in the background',
+        tags: ['records'],
+        security: bearer,
+        parameters: [{ name: 'fileName', in: 'query', schema: { type: 'string', maxLength: 255 } }],
+        requestBody: {
+          required: true,
+          content: { [PDF_CONTENT_TYPE]: { schema: { type: 'string', format: 'binary' } } },
+        },
+        responses: {
+          '202': { description: 'Queued; read the result at the Location address' },
+          '400': failure('Not a PDF, empty body or bad file name'),
+          '401': failure('Missing, expired or invalid token'),
+          '413': failure('The PDF is larger than 10 MiB'),
+          '415': failure(`The Content-Type is not ${PDF_CONTENT_TYPE}`),
+          '429': failure('Too many requests; try again in a minute'),
+          '503': failure('The job could not be queued'),
+        },
+      },
       get: {
         summary: 'List your verification records',
         tags: ['records'],

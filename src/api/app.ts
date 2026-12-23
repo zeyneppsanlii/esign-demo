@@ -82,7 +82,13 @@ export function createApp({
   );
 
   if (accounts) {
-    app.use(createAccountRouter({ accounts, authLimiter: createLimiter(authRateLimitMax) }));
+    app.use(
+      createAccountRouter({
+        accounts,
+        authLimiter: createLimiter(authRateLimitMax),
+        uploadLimiter: createLimiter(rateLimitMax),
+      }),
+    );
   }
 
   app.use(() => {

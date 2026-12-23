@@ -1,7 +1,9 @@
 import type { Request, RequestHandler, Response } from 'express';
 import type { AccountService, TokenService } from '../auth/auth.types.ts';
 import type { VerificationRepository } from '../database/database.types.ts';
+import type { VerificationQueue } from '../queue/queue.types.ts';
 import type { UserId } from '../shared.types.ts';
+import type { UploadStore } from '../storage/storage.types.ts';
 import type { VerificationChecks } from '../verification/verification.types.ts';
 
 export interface CreateAppOptions {
@@ -15,6 +17,8 @@ export interface Accounts {
   service: AccountService;
   tokens: TokenService;
   verifications: VerificationRepository;
+  uploads: UploadStore;
+  queue: VerificationQueue;
 }
 
 export interface ConnectedAccounts {
@@ -25,6 +29,7 @@ export interface ConnectedAccounts {
 export interface AccountRouterOptions {
   accounts: Accounts;
   authLimiter: RequestHandler;
+  uploadLimiter: RequestHandler;
 }
 
 export interface AuthenticatedRequest {

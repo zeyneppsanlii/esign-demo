@@ -25,6 +25,9 @@ export const TOKEN_TYPE = 'Bearer';
 export const AUTHORIZATION_HEADER = 'authorization';
 export const ACCOUNT_MODE = { on: 'on', off: 'off' } as const;
 export const CREATED_STATUS = 201;
+export const ACCEPTED_STATUS = 202;
+export const DEFAULT_FILE_NAME = 'document.pdf';
+export const FILE_NAME_QUERY = 'fileName';
 export const AUTH_BODY_LIMIT_BYTES = 2048;
 export const DEFAULT_AUTH_RATE_LIMIT_MAX = 10;
 export const NO_STORE_HEADER = { 'Cache-Control': 'no-store' };
@@ -50,6 +53,7 @@ export const HTTP_ERRORS = {
   payloadTooLarge: { status: 413, code: 'payload_too_large' },
   unsupportedMediaType: { status: 415, code: 'unsupported_media_type' },
   rateLimited: { status: 429, code: 'rate_limited' },
+  unavailable: { status: 503, code: 'unavailable' },
   internalError: { status: 500, code: 'internal_error' },
 } as const;
 
@@ -80,4 +84,6 @@ export const ERROR_MESSAGES = {
   missingCredentials: 'Send a JSON body with "email" and "password".',
   recordNotFound: 'No such record.',
   bodyTooLarge: 'The request body is too large.',
+  oneFileName: 'Send at most one "fileName".',
+  notQueued: 'The verification could not be queued. Try again later.',
 };
