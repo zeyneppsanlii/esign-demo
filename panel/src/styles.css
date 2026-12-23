@@ -115,3 +115,38 @@ button {
 .account .link {
   margin: 0 0 0 1rem;
 }
+
+.upload {
+  margin-bottom: 1.5rem;
+}
+
+.upload label {
+  display: block;
+}
+
+.records {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.records th,
+.records td {
+  padding: 0.5rem 0.75rem 0.5rem 0;
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.records th {
+  color: var(--ink-soft);
+  font-weight: 500;
+}
+
+.state-waiting {
+  color: var(--caution);
+}
+
+.state-failed {
+  color: var(--fail);
+}

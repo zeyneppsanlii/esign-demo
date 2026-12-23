@@ -10,10 +10,14 @@ const answer = (status: number, body: object = {}) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
 const request = vi.fn<typeof fetch>();
-const calledPaths = () => request.mock.calls.map(([input]) => input);
+const calledPaths = () =>
+  request.mock.calls
+    .map(([input]) => input)
+    .filter((input) => typeof input === 'string' && input.startsWith('/api/auth/'));
 
 beforeEach(() => {
   request.mockReset();
+  request.mockImplementation(() => Promise.resolve(answer(200, { items: [] })));
   vi.stubGlobal('fetch', request);
 });
 
