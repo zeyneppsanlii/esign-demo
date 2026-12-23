@@ -75,6 +75,7 @@ services:
       REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}
       UPLOAD_DIR: /data/uploads
       JWT_SECRET: ${JWT_SECRET:-}
+      TRUST_PROXY_HOPS: '1'
     volumes:
       - uploads:/data/uploads
     depends_on:
@@ -104,6 +105,17 @@ services:
       migrate:
         condition: service_completed_successfully
       redis:
+        condition: service_healthy
+
+  panel:
+    <<: *locked
+    profiles: ['app']
+    build: ./panel
+    image: esign-demo:panel
+    ports:
+      - '127.0.0.1:8080:8080'
+    depends_on:
+      api:
         condition: service_healthy
 
 volumes:
