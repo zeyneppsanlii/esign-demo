@@ -376,3 +376,17 @@ S6c detail screen (2026-12-23): `react-router` 8 (`BrowserRouter`), route `/reco
 2026-12-23 S8a compose: `migrate`, `api`, `worker` services behind the `app` profile; `migrate` is a Dockerfile stage with the Prisma command line (the runtime image leaves it out). API and worker share the image and the `uploads` volume (folder owned by `node`, mode 700). Read only, no capabilities, `no-new-privileges`. Container queue uses `REDIS_DB` 2 so a developer's worker does not take its jobs. No port is published for the API; the panel (S8b) will be the only door. Verified: build, start, register, sign in, upload `signed.pdf` (COMPLETED, valid), upload folder empty afterwards, both migrations on a fresh database. Prisma warns during build that it cannot detect the OpenSSL version on `node:24-slim`; migrations still applied. Without `JWT_SECRET` the API starts with accounts off.
 
 2026-12-23 S8b panel image: `panel/Dockerfile` builds with Vite and serves with `nginxinc/nginx-unprivileged:1.30-alpine` on 127.0.0.1:8080, the only published port of the app. `/api/` goes to the API without the prefix; nginx appends the client address and the API trusts one hop (`TRUST_PROXY_HOPS=1`). CSP allows only the panel's own origin, plus `nosniff` and `no-referrer`; HTTP only, for the local machine. Uploads above 11 MB stop at nginx. Verified in the browser: sign in, upload, list, no console errors; with curl: security headers, `/records/…` returns the page, `/api/health` 200. Not tried in the containers: the detail screen. nginx resolves `api` at start, so restart the panel if the API container is recreated alone.
+
+2026-12-24 S8c scan (report only, nothing changed yet): Trivy 0.77.0 (`brew install trivy`), `trivy image --scanners vuln --image-src docker --disable-telemetry --skip-version-check <image>`.
+
+| Image | Critical | High | High with a fix | Source |
+|---|---|---|---|---|
+| esign-demo:compose (API, worker) | 1 | 34 | 22 | fixable ones are all `tar` inside the bundled `npm`; the rest is Debian 12, no fix yet |
+| esign-demo:migrate | 1 | 34 | 22 | same |
+| esign-demo:panel | 5 | 34 | all | Alpine packages; the base image `1.30-alpine` was last built 2026-10-19 |
+| postgres:17-alpine | 1 | 32 | all | mostly Go standard library in a bundled helper |
+| redis:8-alpine | 0 | 9 | all | busybox |
+
+The panel's critical nginx findings are in the mail proxy, HTTP/2 and HTTP/3; our config uses none of them. `npm audit --omit=dev`: 0 (root), panel: 0; root with development tools: 18 moderate, all under `jest`, as before.
+
+2026-12-24 S8c fixes and rescan: runtime and migration images no longer contain `npm`, `npx`, `corepack` or `yarn` (migration calls `node_modules/.bin/prisma`). Panel image removes the unused nginx modules, takes nginx from the nginx.org Alpine repository (the base image pins 1.30.6; now 1.30.9) and runs `apk upgrade`. After: panel 0 findings; compose and migrate 1 critical, 11 high, none with a fix (Debian 12); postgres:17-alpine 1 critical, 32 high and redis:8-alpine 9 high remain after `docker compose pull`, all fixable upstream but the official images still ship them (mostly `gosu` and busybox). Not changed: own builds of postgres or redis. Verified: register, upload and valid result in containers, both migrations on a fresh database, verify-only image `/health` 200.

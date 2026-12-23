@@ -24,6 +24,18 @@ describe('panel image', () => {
     expect(dockerfile).toContain('RUN npm ci --ignore-scripts');
   });
 
+  it('upgrades the Alpine packages and returns to the unprivileged user', () => {
+    const upgrade = dockerfile.indexOf('&& apk upgrade --no-cache');
+    expect(upgrade).toBeGreaterThan(dockerfile.indexOf('USER root'));
+    expect(dockerfile.filter((line) => line.startsWith('USER ')).at(-1)).toBe('USER 101');
+  });
+
+  it('takes nginx from its vendor and drops the modules it does not use', () => {
+    const text = dockerfile.join('\n');
+    expect(text).toContain('apk del nginx-module-geoip');
+    expect(text).toContain('https://nginx.org/packages/alpine/');
+  });
+
   it.each(['node_modules', 'dist', '.env', '.env.*', '*.pem', '*.key', '*.p12', '*.pfx'])(
     'keeps %s out of the build context',
     (entry) => {

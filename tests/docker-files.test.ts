@@ -84,6 +84,23 @@ describe('Docker image rules', () => {
   });
 });
 
+describe('package managers in the images that run', () => {
+  const removal = 'RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx';
+
+  it('are removed from the API image after installing', () => {
+    const stage = finalStage();
+    const removed = stage.findIndex((line) => line.startsWith(removal));
+    expect(removed).toBeGreaterThan(stage.findIndex((line) => line.includes('npm ci')));
+  });
+
+  it('are removed from the migration image, which calls Prisma directly', () => {
+    const dockerfile = instructions.join('\n');
+    const [, migrate = ''] = /FROM build AS migrate\n([\s\S]*?)\nFROM /.exec(dockerfile) ?? [];
+    expect(migrate).toContain(removal);
+    expect(migrate).toContain('CMD ["node_modules/.bin/prisma", "migrate", "deploy"]');
+  });
+});
+
 describe('upload folder in the image', () => {
   it('belongs to the unprivileged user and is closed to others', () => {
     const stage = finalStage().join('\n');
