@@ -6,7 +6,14 @@ import {
   RECORD_STATUS,
   RECORDS_PATH,
 } from './records.constants.ts';
-import type { RecordStatus, RecordSummary, UploadCommand } from './records.types.ts';
+import type {
+  FindCommand,
+  RecordDetail,
+  RecordStatus,
+  RecordSummary,
+  UploadCommand,
+} from './records.types.ts';
+import { isDate, isReport } from './reportGuards.ts';
 import { RequestError } from './RequestError.ts';
 
 const authorization = (token: AccessToken) => ({ Authorization: `Bearer ${token}` });
@@ -26,7 +33,7 @@ function isSummary(value: unknown): value is RecordSummary {
     'sizeBytes' in value &&
     typeof value.sizeBytes === 'number' &&
     'createdAt' in value &&
-    typeof value.createdAt === 'string' &&
+    isDate(value.createdAt) &&
     'status' in value &&
     isStatus(value.status)
   );
@@ -60,4 +67,28 @@ export async function uploadRecord({ token, file }: UploadCommand): Promise<void
   if (!response.ok) {
     throw new RequestError(response.status);
   }
+}
+
+function isDetail(value: unknown): value is RecordDetail {
+  return (
+    isSummary(value) &&
+    'sha256' in value &&
+    typeof value.sha256 === 'string' &&
+    'report' in value &&
+    (value.report === null || isReport(value.report))
+  );
+}
+
+export async function findRecord({ token, id }: FindCommand): Promise<RecordDetail> {
+  const response = await fetch(`${RECORDS_PATH}/${encodeURIComponent(id)}`, {
+    headers: authorization(token),
+  });
+  if (!response.ok) {
+    throw new RequestError(response.status);
+  }
+  const body: unknown = await response.json();
+  if (isDetail(body)) {
+    return body;
+  }
+  throw new RequestError(response.status);
 }

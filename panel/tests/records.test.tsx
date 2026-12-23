@@ -134,6 +134,44 @@ describe('record list', () => {
   });
 });
 
+describe('old sessions and failures', () => {
+  it('does not sign the next user out when a late answer of the previous one expires', async () => {
+    let release: (response: Response) => void = () => undefined;
+    const late = new Promise<Response>((resolve) => {
+      release = resolve;
+    });
+    const usual = request.getMockImplementation();
+    request.mockImplementation((input, init) =>
+      address(input).includes('?fileName=')
+        ? late
+        : (usual?.(input, init) ?? Promise.resolve(answer(500))),
+    );
+    const user = await start();
+    await upload(user, pdf());
+    await user.click(screen.getByRole('button', { name: 'Çıkış yap' }));
+    await signIn('other.user@example.com');
+    release(answer(401));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.getByText('other.user@example.com')).toBeTruthy();
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('stops asking after a failed refresh', async () => {
+    listAnswers = [items(record({ status: 'QUEUED' })), () => answer(429)];
+    await start();
+    await screen.findByRole('alert', {}, { timeout: 5000 });
+    const asked = request.mock.calls.length;
+    await new Promise((resolve) => setTimeout(resolve, 3500));
+    expect(request.mock.calls.length).toBe(asked);
+  }, 12_000);
+
+  it('shows an error instead of going blank for a broken date', async () => {
+    listAnswers = [items(record({ createdAt: 'yesterday' }))];
+    await start();
+    expect((await screen.findByRole('alert')).textContent).toContain('Kayıtlar alınamadı');
+  });
+});
+
 describe('upload', () => {
   it('sends the chosen file and reloads the list', async () => {
     listAnswers = [items(), items(record({ fileName: 'my file.pdf', status: 'QUEUED' }))];

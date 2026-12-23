@@ -1,8 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { formatDate, formatSize } from './format.ts';
+import { Link } from 'react-router';
 import {
+  DETAIL_PREFIX,
   LIST_FAILURES,
   POLL_INTERVAL_MS,
+  QUERY_ERROR,
   RECORD_STATUS,
   RECORDS_QUERY_KEY,
   RECORDS_TEXT,
@@ -18,6 +21,7 @@ export function RecordList({ token }: TokenProps) {
     queryKey: RECORDS_QUERY_KEY,
     queryFn: () => listRecords(token),
     refetchInterval: (query) =>
+      query.state.status !== QUERY_ERROR &&
       query.state.data?.some((record) => record.status === RECORD_STATUS.queued)
         ? POLL_INTERVAL_MS
         : false,
@@ -53,7 +57,9 @@ export function RecordList({ token }: TokenProps) {
       <tbody>
         {records.data.map((record) => (
           <tr key={record.id}>
-            <td>{record.fileName}</td>
+            <td>
+              <Link to={`${DETAIL_PREFIX}${record.id}`}>{record.fileName}</Link>
+            </td>
             <td>{formatSize(record.sizeBytes)}</td>
             <td>{formatDate(record.createdAt)}</td>
             <td className={STATUS_CLASS[record.status]}>{STATUS_TEXT[record.status]}</td>

@@ -58,3 +58,73 @@ export const UPLOAD_FAILURES: Readonly<Record<number, string>> = {
   429: 'Çok fazla istek gönderdiniz. Bir dakika sonra yeniden deneyin.',
   503: 'Kuyruk şu anda kullanılamıyor. Daha sonra yeniden deneyin.',
 };
+
+export const HOME_ROUTE = '/';
+export const DETAIL_ROUTE = '/records/:id';
+export const DETAIL_PREFIX = '/records/';
+export const ANY_ROUTE = '*';
+
+export const CHECK_NAMES = [
+  'algorithmsAccepted',
+  'byteRangeCoversDocument',
+  'messageDigestMatches',
+  'signatureIsValid',
+  'signingCertificateIsBound',
+] as const;
+
+export const CHECK_TEXT = {
+  algorithmsAccepted: 'Algoritmalar kabul edilebilir',
+  byteRangeCoversDocument: 'İmza belgenin tamamını kapsıyor',
+  messageDigestMatches: 'Belge özeti eşleşiyor',
+  signatureIsValid: 'İmza matematiksel olarak doğru',
+  signingCertificateIsBound: 'Sertifika imzaya bağlı',
+} as const;
+
+export const TIMESTAMP_TEXT = {
+  none: 'Yok',
+  'present-not-checked': 'Var, kontrol edilmedi',
+} as const;
+
+export const DETAIL_TEXT = {
+  back: 'Kayıtlarım',
+  loading: 'Kayıt yükleniyor…',
+  queued: 'Sırada: inceleme henüz bitmedi.',
+  failed: 'İncelenemedi: dosyada okunabilir bir imza bulunamadı ya da inceleme tamamlanamadı.',
+  valid: 'İmza geçerli: belge imzalandığından beri değişmemiş',
+  invalid: 'İmza geçersiz: aşağıdaki denetimlerden biri geçmedi',
+  selfSigned: 'Sertifika kendinden imzalı. İmzalayanın kimliği doğrulanmadı.',
+  chainNotChecked: 'Sertifika zinciri kontrol edilmedi. İmzalayanın kimliği doğrulanmadı.',
+  notChecked: 'Sertifikanın süresi ve iptal durumu kontrol edilmedi.',
+  checks: 'Denetimler',
+  passed: 'Geçti',
+  notPassed: 'Geçmedi',
+  certificate: 'Sertifika ve imza',
+  subject: 'Sertifikadaki ad (doğrulanmadı)',
+  issuer: 'Veren',
+  serialNumber: 'Seri no',
+  validity: 'Geçerlilik',
+  signingTime: 'İmza zamanı',
+  claimed: 'İmzalayanın beyanı',
+  timestamp: 'Zaman damgası',
+  missing: 'Bu kayıtta yok',
+  notFound: 'Böyle bir kaydınız yok.',
+  loadFailed: 'Kayıt alınamadı. Sunucunun çalıştığını kontrol edin.',
+} as const;
+
+export const DETAIL_FAILURES: Readonly<Record<number, string>> = {
+  400: DETAIL_TEXT.notFound,
+  404: DETAIL_TEXT.notFound,
+  429: 'Çok fazla istek gönderdiniz. Bir dakika sonra yeniden deneyin.',
+};
+
+export const NO_TIMESTAMP = 'none';
+export const HASH_LABEL = 'SHA-256 ';
+export const SEPARATORS = { item: ' · ', range: ' – ' } as const;
+export const VERDICT_CLASS = {
+  valid: 'verdict verdict-valid',
+  invalid: 'verdict verdict-invalid',
+} as const;
+export const CHECK_CLASS = { passed: 'state-passed', failed: 'state-failed' } as const;
+export const TIMESTAMP_CLASS = 'state-waiting';
+export const NO_ID = '';
+export const QUERY_ERROR = 'error';
