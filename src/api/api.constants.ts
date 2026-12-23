@@ -9,7 +9,8 @@ export const DEFAULT_PORT = 3000;
 export const MAX_PORT = 65535;
 export const MAX_PROXY_HOPS = 10;
 export const DECIMAL_RADIX = 10;
-export const LISTEN_HOST = '0.0.0.0';
+export const HOST_ENV_VAR = 'HOST';
+export const DEFAULT_HOST = '127.0.0.1';
 
 export const HEALTH_PATH = '/health';
 export const VERIFY_PATH = '/verify';

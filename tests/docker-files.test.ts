@@ -90,3 +90,9 @@ describe('runtime image dependencies', () => {
     );
   });
 });
+
+describe('runtime image network', () => {
+  it('listens on all interfaces inside the container', () => {
+    expect(readFileSync('Dockerfile', 'utf8')).toContain('ENV HOST=0.0.0.0');
+  });
+});

@@ -3,23 +3,22 @@ import {
   SHUTDOWN_GRACE_MS,
   SHUTDOWN_SIGNALS,
   HEADERS_TIMEOUT_MS,
-  LISTEN_HOST,
   REQUEST_TIMEOUT_MS,
 } from './api.constants.ts';
 import { readAccountServices } from './accountServices.ts';
 import { createApp } from './app.ts';
 import { readConfig } from './config.ts';
 
-const { port, trustProxyHops } = readConfig({ env: process.env });
+const { port, host, trustProxyHops } = readConfig({ env: process.env });
 const connected = readAccountServices({ env: process.env });
 const app = createApp({
   ...(trustProxyHops !== undefined && { trustProxyHops }),
   ...(connected && { accounts: connected.accounts }),
 });
 
-const server = app.listen(port, LISTEN_HOST, () => {
+const server = app.listen(port, host, () => {
   console.log(
-    `esign-demo API listening on port ${String(port)}. Docs: /docs. Accounts: ${connected ? ACCOUNT_MODE.on : ACCOUNT_MODE.off}.`,
+    `esign-demo API listening on ${host} port ${String(port)}. Docs: /docs. Accounts: ${connected ? ACCOUNT_MODE.on : ACCOUNT_MODE.off}.`,
   );
 });
 server.requestTimeout = REQUEST_TIMEOUT_MS;

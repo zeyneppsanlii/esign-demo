@@ -121,10 +121,11 @@ For a production-style run use the built code:
 npm run build && npm start
 ```
 
-| Variable           | Meaning                                                                                                                   | Default |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------- | ------- |
-| `PORT`             | Port to listen on                                                                                                         | `3000`  |
-| `TRUST_PROXY_HOPS` | Number of proxies in front of the service (set it behind a proxy, otherwise the rate limit sees only the proxy's address) | not set |
+| Variable           | Meaning                                                                                                                   | Default     |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| `PORT`             | Port to listen on                                                                                                         | `3000`      |
+| `HOST`             | IP address to listen on. Only this machine can reach the default; the Docker image sets `0.0.0.0`                         | `127.0.0.1` |
+| `TRUST_PROXY_HOPS` | Number of proxies in front of the service (set it behind a proxy, otherwise the rate limit sees only the proxy's address) | not set     |
 
 | Endpoint                         | What it does                                                                                                                     |
 | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |

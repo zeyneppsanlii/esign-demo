@@ -46,6 +46,7 @@ export interface VerificationSummary {
 
 export interface ApiConfig {
   port: number;
+  host: string;
   trustProxyHops?: number;
 }
 
