@@ -6,10 +6,11 @@ This project is NOT a legally valid qualified electronic signature. Under Turkis
 
 ## Scope (keep the boundary)
 - In scope: test certificate generation, PDF signing (PAdES-B-B), timestamp (PAdES-B-T), signature verification, CLI, tests, README.
-- Out of scope: UI, database, real identities or certificates, KEP, PKCS#11, USB tokens.
-- Last, only if time remains, optional: a small Express endpoint (with upload size limit and validation).
+- Out of scope: real identities or certificates, KEP, PKCS#11, USB tokens, HSM, signing on the server (the server holds no private key).
+- The verify-only Express API (upload size limit and validation) exists since v1.0.0.
 - Ask me before adding any new feature.
 - Added for v1.1.0: `dss-validator/`, a small Java command line program that validates our signed PDFs with EU DSS, as an independent check. It validates only (no signing, no HTTP), works offline (no EU trusted lists, no online revocation), and does not change or call the Node.js code.
+- Added for v2.0.0 (approved 2026-12-23): PostgreSQL 17 with Prisma, BullMQ with Redis, e-mail and password login with `argon2id` and short-lived JWT, verification jobs, audit log, a React panel in `panel/`, Docker Compose. The uploaded PDF is never stored, only its SHA-256, size and report. Every record query is filtered by its owner. OAuth, MFA, passkeys, payments and Kubernetes stay out of scope. The existing `POST /verify` keeps working.
 
 ## Tech
 - Node.js 20+, TypeScript (strict), ESM.
@@ -55,7 +56,7 @@ This project is NOT a legally valid qualified electronic signature. Under Turkis
 
 ## Coding standards
 - Types: `interface`/`type` declarations live only in `*.types.ts` files (ESLint enforces it). Shared types: `src/shared.types.ts`.
-- Layers (no HTTP or database here): CLI and the optional Express endpoint are the controller layer (input handling only). `src/signing`, `src/timestamp`, `src/verification` hold the business logic. Files, network and PDF library access sit in separate adapter files. Business logic does not read files or call HTTP directly.
+- Layers: CLI and the Express routes are the controller layer (input handling only). Database and Redis access sit in adapter files, like files and network. `src/signing`, `src/timestamp`, `src/verification` hold the business logic. Files, network and PDF library access sit in separate adapter files. Business logic does not read files or call HTTP directly.
 - Functions with more than one argument take one typed parameter object (`fn({ pdf, credentials })`).
 - No primitive obsession: use branded types (`Passphrase`, `PdfBytes`, ...) created by the guards in `src/shared.guards.ts`.
 - No `any`, no type assertions (`as`) in `src` and `scripts`; narrow with type guards, `instanceof` and `in`.
