@@ -20,5 +20,9 @@ certs/
 .env.*
 !.env.example
 
+# Playwright output
+test-results/
+playwright-report/
+
 # Generated sample files
 samples/

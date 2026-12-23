@@ -72,7 +72,7 @@ This project is NOT a legally valid qualified electronic signature. Under Turkis
 ## Commands
 Run Node commands with Node 24 (`source ~/.nvm/nvm.sh && nvm use`). Run everything from the project root.
 - Node: `npm test`, `npm run test:db` (needs `docker compose up -d --wait`), `npm run db:migrate`, `npm run lint`, `npm run typecheck`, `npm run build`, `npm run gen:cert`, `npm run gen:sample`, `npm run sign -- --in <pdf> --out <pdf> --key <pem> --cert <pem> [--tsa-url <url> --tsa-ca <pem>]`, `npm run verify -- --in <pdf> [--tsa-ca <pem>]`, `npm run dev` (API).
-- Panel (`panel/`, install with `npm install` there first): `npm run dev` (port 5173, sends `/api` to the API on 3000), `npm test`, `npm run typecheck`, `npm run build`. Lint and format run from the project root.
+- Panel (`panel/`, install with `npm install` there first): `npm run dev` (port 5173, sends `/api` to the API on 3000), `npm test`, `npm run typecheck`, `npm run build`, `npm run test:e2e` (Playwright; needs `docker compose up -d --wait`, the root `.env`, ports 3000 and 5173 free; once: `npx playwright install chromium`). Lint and format run from the project root.
 - Java (`dss-validator/`): tests `cd dss-validator && JAVA_HOME=$(/usr/libexec/java_home -v 21) mvn test` (needs `samples/` and `certs/` made by the Node steps); validate `dss-validator/run.sh --in <pdf> --trust-cert <pem> [--tsa-ca <pem>]`.
 - Docker (verify API only; needs Docker Desktop running): `docker build -t esign-demo .`, then `docker run --rm -p 127.0.0.1:3000:3000 --read-only --cap-drop ALL --security-opt no-new-privileges esign-demo`. The rules of the image are pinned by `tests/docker-files.test.ts` (part of `npm test`).
 - Java dependency audit: see "Java dependency audit" in the README.

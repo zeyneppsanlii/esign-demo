@@ -62,7 +62,14 @@ const tryStatement = {
 };
 
 export default defineConfig(
-  globalIgnores(['dist/', 'coverage/', 'src/generated/', 'panel/dist/']),
+  globalIgnores([
+    'dist/',
+    'coverage/',
+    'src/generated/',
+    'panel/dist/',
+    'panel/test-results/',
+    'panel/playwright-report/',
+  ]),
   js.configs.recommended,
   {
     files: ['**/*.ts', '**/*.tsx'],

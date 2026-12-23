@@ -12,7 +12,11 @@ export const REDIS_ENV = {
   password: 'REDIS_PASSWORD',
   host: 'REDIS_HOST',
   port: 'REDIS_PORT',
+  database: 'REDIS_DB',
 } as const;
+export const MAX_REDIS_DATABASE = 15;
+export const INVALID_REDIS_DATABASE_MESSAGE = 'REDIS_DB must be a whole number from 0 to 15.';
+export const REDIS_DATABASE_PATTERN = /^\d{1,2}$/;
 export const MISSING_REDIS_PASSWORD_MESSAGE = 'Set REDIS_PASSWORD in the environment.';
 export const INVALID_JOB_MESSAGE = 'The job data is not valid.';
 export const QUEUE_ERROR_PREFIX = 'Queue connection error:';
