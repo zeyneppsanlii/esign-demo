@@ -9,8 +9,16 @@ const database = createDatabase(buildDatabaseUrl({ ...process.env, POSTGRES_DB: 
 const users = createUserRepository(database);
 const verifications = createVerificationRepository(database);
 
-const newUser = () =>
-  users.create({ email: toEmail(`${randomUUID()}@example.com`), passwordHash: 'fake-hash' });
+const newUser = async () => {
+  const user = await users.create({
+    email: toEmail(`${randomUUID()}@example.com`),
+    passwordHash: 'fake-hash',
+  });
+  if (!user) {
+    throw new Error('The user was not created.');
+  }
+  return user;
+};
 
 const newVerification = (ownerId: Awaited<ReturnType<typeof newUser>>['id']) =>
   verifications.create({
@@ -37,7 +45,9 @@ describe('user repository', () => {
 
   it('refuses a second user with the same e-mail', async () => {
     const created = await newUser();
-    await expect(users.create({ email: created.email, passwordHash: 'other' })).rejects.toThrow();
+    await expect(
+      users.create({ email: created.email, passwordHash: 'other' }),
+    ).resolves.toBeUndefined();
   });
 
   it('returns nothing for an unknown e-mail', async () => {

@@ -14,6 +14,19 @@ export const LISTEN_HOST = '0.0.0.0';
 export const HEALTH_PATH = '/health';
 export const VERIFY_PATH = '/verify';
 export const DOCS_PATH = '/docs';
+export const REGISTER_PATH = '/auth/register';
+export const LOGIN_PATH = '/auth/login';
+export const VERIFICATIONS_PATH = '/verifications';
+export const VERIFICATION_PATH = '/verifications/:id';
+export const JWT_SECRET_ENV_VAR = 'JWT_SECRET';
+export const BEARER_PATTERN = /^Bearer ([\w.-]+)$/;
+export const TOKEN_TYPE = 'Bearer';
+export const AUTHORIZATION_HEADER = 'authorization';
+export const ACCOUNT_MODE = { on: 'on', off: 'off' } as const;
+export const CREATED_STATUS = 201;
+export const AUTH_BODY_LIMIT_BYTES = 2048;
+export const DEFAULT_AUTH_RATE_LIMIT_MAX = 10;
+export const NO_STORE_HEADER = { 'Cache-Control': 'no-store' };
 export const OPENAPI_PATH = '/openapi.json';
 export const PDF_CONTENT_TYPE = 'application/pdf';
 export const PDF_BODY_LIMIT_BYTES = MAX_PDF_BYTES;
@@ -30,7 +43,9 @@ export const SERVER_ERROR_FLOOR = 500;
 export const HTTP_ERRORS = {
   invalidInput: { status: 400, code: 'invalid_input' },
   badRequest: { status: 400, code: 'bad_request' },
+  unauthorized: { status: 401, code: 'unauthorized' },
   notFound: { status: 404, code: 'not_found' },
+  conflict: { status: 409, code: 'conflict' },
   payloadTooLarge: { status: 413, code: 'payload_too_large' },
   unsupportedMediaType: { status: 415, code: 'unsupported_media_type' },
   rateLimited: { status: 429, code: 'rate_limited' },
@@ -40,7 +55,7 @@ export const HTTP_ERRORS = {
 export const NOTICE =
   'Test service. Self-signed certificates are expected to be untrusted. This is not a qualified electronic signature.';
 
-export const API_VERSION = '1.0.0';
+export const API_VERSION = '1.1.0';
 
 export const TRUST_PROXY_SETTING = 'trust proxy';
 export const RATE_LIMIT_HEADER_STANDARD = 'draft-7';
@@ -58,4 +73,10 @@ export const ERROR_MESSAGES = {
   notFound: 'No such address.',
   unreadableRequest: 'The request could not be read.',
   internal: 'Internal error.',
+  unauthorized: 'Sign in and send a valid bearer token.',
+  wrongCredentials: 'Wrong e-mail or password.',
+  emailTaken: 'This e-mail is already registered.',
+  missingCredentials: 'Send a JSON body with "email" and "password".',
+  recordNotFound: 'No such record.',
+  bodyTooLarge: 'The request body is too large.',
 };

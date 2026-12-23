@@ -24,7 +24,10 @@ function describeError(error: unknown): HttpErrorDetails {
   if (hasStatus(error) && error.status === HTTP_ERRORS.payloadTooLarge.status) {
     return {
       ...HTTP_ERRORS.payloadTooLarge,
-      message: `The PDF is larger than ${String(PDF_BODY_LIMIT_BYTES)} bytes.`,
+      message:
+        'limit' in error && error.limit === PDF_BODY_LIMIT_BYTES
+          ? `The PDF is larger than ${String(PDF_BODY_LIMIT_BYTES)} bytes.`
+          : ERROR_MESSAGES.bodyTooLarge,
     };
   }
   if (hasStatus(error) && isClientError(error.status)) {

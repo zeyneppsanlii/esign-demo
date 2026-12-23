@@ -12,7 +12,13 @@ function toRecord(row: {
 
 export function createUserRepository(database: Database): UserRepository {
   return {
-    create: async (user) => toRecord(await database.user.create({ data: user })),
+    create: async (user) => {
+      const [row] = await database.user.createManyAndReturn({
+        data: [user],
+        skipDuplicates: true,
+      });
+      return row ? toRecord(row) : undefined;
+    },
     findByEmail: async (email) => {
       const row = await database.user.findUnique({ where: { email } });
       return row ? toRecord(row) : undefined;

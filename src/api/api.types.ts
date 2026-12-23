@@ -1,8 +1,47 @@
+import type { Request, RequestHandler, Response } from 'express';
+import type { AccountService, TokenService } from '../auth/auth.types.ts';
+import type { VerificationRepository } from '../database/database.types.ts';
+import type { UserId } from '../shared.types.ts';
 import type { VerificationChecks } from '../verification/verification.types.ts';
 
 export interface CreateAppOptions {
   rateLimitMax?: number;
   trustProxyHops?: number;
+  accounts?: Accounts;
+  authRateLimitMax?: number;
+}
+
+export interface Accounts {
+  service: AccountService;
+  tokens: TokenService;
+  verifications: VerificationRepository;
+}
+
+export interface ConnectedAccounts {
+  accounts: Accounts;
+  disconnect: () => Promise<void>;
+}
+
+export interface AccountRouterOptions {
+  accounts: Accounts;
+  authLimiter: RequestHandler;
+}
+
+export interface AuthenticatedRequest {
+  ownerId: UserId;
+  request: Request;
+  response: Response;
+}
+
+export type AuthenticatedHandler = (authenticated: AuthenticatedRequest) => Promise<void>;
+
+export interface VerificationSummary {
+  id: string;
+  fileName: string;
+  sha256: string;
+  sizeBytes: number;
+  status: string;
+  createdAt: string;
 }
 
 export interface ApiConfig {
@@ -52,6 +91,8 @@ export type OpenApiOperation = {
   description?: string;
   tags?: string[];
   requestBody?: object;
+  security?: object[];
+  parameters?: object[];
   responses: Record<string, object>;
 };
 
@@ -60,5 +101,5 @@ export type OpenApiDocument = {
   info: { title: string; version: string; description: string };
   tags: { name: string; description: string }[];
   paths: Record<string, Record<string, OpenApiOperation>>;
-  components: { schemas: Record<string, object> };
+  components: { schemas: Record<string, object>; securitySchemes?: Record<string, object> };
 };

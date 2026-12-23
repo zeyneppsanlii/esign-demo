@@ -5,7 +5,9 @@ describe('HTTP_ERRORS', () => {
     expect(HTTP_ERRORS).toEqual({
       invalidInput: { status: 400, code: 'invalid_input' },
       badRequest: { status: 400, code: 'bad_request' },
+      unauthorized: { status: 401, code: 'unauthorized' },
       notFound: { status: 404, code: 'not_found' },
+      conflict: { status: 409, code: 'conflict' },
       payloadTooLarge: { status: 413, code: 'payload_too_large' },
       unsupportedMediaType: { status: 415, code: 'unsupported_media_type' },
       rateLimited: { status: 429, code: 'rate_limited' },

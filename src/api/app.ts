@@ -1,8 +1,9 @@
 import express, { type Express } from 'express';
-import rateLimit from 'express-rate-limit';
+import rateLimit, { type RateLimitRequestHandler } from 'express-rate-limit';
 import helmet from 'helmet';
 import swaggerUi from 'swagger-ui-express';
 import {
+  DEFAULT_AUTH_RATE_LIMIT_MAX,
   DEFAULT_RATE_LIMIT_MAX,
   DOCS_PATH,
   ERROR_MESSAGES,
@@ -17,16 +18,38 @@ import {
   TRUST_PROXY_SETTING,
   VERIFY_PATH,
 } from './api.constants.ts';
+import { createAccountRouter } from './accountRouter.ts';
 import type { CreateAppOptions } from './api.types.ts';
 import { errorBody, errorHandler } from './errorHandling.ts';
 import { HttpError } from './httpError.ts';
+import { openApiDocumentWithAccounts } from './openapi.accounts.constants.ts';
 import { openApiDocument } from './openapi.constants.ts';
 import { verifyHandler } from './verifyRoute.ts';
+
+function createLimiter(limit: number): RateLimitRequestHandler {
+  return rateLimit({
+    windowMs: RATE_LIMIT_WINDOW_MS,
+    limit,
+    standardHeaders: RATE_LIMIT_HEADER_STANDARD,
+    legacyHeaders: false,
+    handler: (_request, response) => {
+      response.status(HTTP_ERRORS.rateLimited.status).json(
+        errorBody({
+          ...HTTP_ERRORS.rateLimited,
+          message: ERROR_MESSAGES.rateLimited,
+        }),
+      );
+    },
+  });
+}
 
 export function createApp({
   rateLimitMax = DEFAULT_RATE_LIMIT_MAX,
   trustProxyHops,
+  accounts,
+  authRateLimitMax = DEFAULT_AUTH_RATE_LIMIT_MAX,
 }: CreateAppOptions = {}): Express {
+  const document = accounts ? openApiDocumentWithAccounts : openApiDocument;
   const app = express();
   if (trustProxyHops !== undefined) {
     app.set(TRUST_PROXY_SETTING, trustProxyHops);
@@ -41,37 +64,26 @@ export function createApp({
       },
     }),
     swaggerUi.serve,
-    swaggerUi.setup(openApiDocument),
+    swaggerUi.setup(document),
   );
   app.use(helmet());
-
-  const limiter = rateLimit({
-    windowMs: RATE_LIMIT_WINDOW_MS,
-    limit: rateLimitMax,
-    standardHeaders: RATE_LIMIT_HEADER_STANDARD,
-    legacyHeaders: false,
-    handler: (_request, response) => {
-      response.status(HTTP_ERRORS.rateLimited.status).json(
-        errorBody({
-          ...HTTP_ERRORS.rateLimited,
-          message: ERROR_MESSAGES.rateLimited,
-        }),
-      );
-    },
-  });
 
   app.get(HEALTH_PATH, (_request, response) => {
     response.json(HEALTH_BODY);
   });
   app.get(OPENAPI_PATH, (_request, response) => {
-    response.json(openApiDocument);
+    response.json(document);
   });
   app.post(
     VERIFY_PATH,
-    limiter,
+    createLimiter(rateLimitMax),
     express.raw({ type: PDF_CONTENT_TYPE, limit: PDF_BODY_LIMIT_BYTES }),
     verifyHandler,
   );
+
+  if (accounts) {
+    app.use(createAccountRouter({ accounts, authLimiter: createLimiter(authRateLimitMax) }));
+  }
 
   app.use(() => {
     throw new HttpError({

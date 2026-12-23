@@ -270,6 +270,14 @@ Releases are tagged `vMAJOR.MINOR.PATCH` on `main`. A `hotfix/*` branch starts f
 
 PostgreSQL and Redis run with `docker compose up -d --wait` (set `POSTGRES_PASSWORD` and `REDIS_PASSWORD` in `.env` first). `npm run db:migrate` applies the Prisma schema; `npm run test:db` runs the repository tests against a separate `esign_test` database. `npm test` needs no database. The uploaded PDF is never stored, and every record query is filtered by its owner.
 
+With `POSTGRES_PASSWORD` and `JWT_SECRET` (32+ random characters) set, `npm run dev` also offers `POST /auth/register`, `POST /auth/login`, `GET /verifications` and `GET /verifications/{id}`; without them only `/verify` is served, as before. Run `npm run db:migrate` first.
+
+- Passwords are 12 to 128 characters and stored as `argon2id` hashes.
+- Login returns a 15 minute token (HS256; issuer, audience and expiry checked). There is no refresh or revocation: a stolen token works until it expires.
+- A record of another user answers `404`, the same as a record that does not exist.
+- Register and login allow 10 requests per minute per address.
+- Known gap: there is no e-mail verification, so registration answers `409` for a taken address, which reveals that it is registered.
+
 ## npm audit (2026-12-23)
 
 - `npm audit --omit=dev` (what runs in the CLI): **0 vulnerabilities**. Prisma 7.10.1 pulls in older `effect` and `mysql2` versions with high severity advisories (GHSA-7589-6fvf-x4pw, GHSA-f763-mv98-7rv9); `overrides` in `package.json` raise them to fixed versions. npm's own fix is Prisma 8, a new major version.

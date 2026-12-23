@@ -50,7 +50,7 @@ export interface CompletedVerification extends OwnedRecord {
 }
 
 export interface UserRepository {
-  create: (user: NewUser) => Promise<UserRecord>;
+  create: (user: NewUser) => Promise<UserRecord | undefined>;
   findByEmail: (email: Email) => Promise<UserRecord | undefined>;
 }
 

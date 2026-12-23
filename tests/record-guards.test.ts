@@ -5,12 +5,17 @@ describe('record guards', () => {
     expect(toEmail('  Test.User@Example.COM ')).toBe('test.user@example.com');
   });
 
-  it.each(['', 'plain', 'a@b', 'a b@example.com', `${'a'.repeat(250)}@example.com`])(
-    'rejects the e-mail %s',
-    (value) => {
-      expect(() => toEmail(value)).toThrow('e-mail');
-    },
-  );
+  it.each([
+    '',
+    'nul\0x@example.com',
+    'a@exam\x07ple.com',
+    'plain',
+    'a@b',
+    'a b@example.com',
+    `${'a'.repeat(250)}@example.com`,
+  ])('rejects the e-mail %s', (value) => {
+    expect(() => toEmail(value)).toThrow('e-mail');
+  });
 
   it('accepts UUIDs as ids', () => {
     const id = '0b9f3c2e-1d4a-4f7b-9c2e-5a6b7c8d9e0f';

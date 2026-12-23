@@ -2,6 +2,9 @@ import {
   CERTIFICATE_PEM_HEADER,
   EMAIL_PATTERN,
   MAX_EMAIL_LENGTH,
+  MAX_PASSWORD_LENGTH,
+  MIN_JWT_SECRET_LENGTH,
+  MIN_PASSWORD_LENGTH,
   MAX_PDF_BYTES,
   PDF_HEADER,
   PDF_TOO_LARGE_MESSAGE,
@@ -13,6 +16,8 @@ import { UserInputError } from './shared.errors.ts';
 import type {
   CertificatePem,
   Email,
+  JwtSecret,
+  Password,
   Passphrase,
   PdfBytes,
   PrivateKeyPem,
@@ -109,6 +114,30 @@ export function toVerificationId(value: string): VerificationId {
 export function toSha256Hex(value: string): Sha256Hex {
   if (!isSha256Hex(value)) {
     throw new Error('The text is not a SHA-256 digest.');
+  }
+  return value;
+}
+
+function isPassword(value: string): value is Password {
+  return value.length >= MIN_PASSWORD_LENGTH && value.length <= MAX_PASSWORD_LENGTH;
+}
+
+function isJwtSecret(value: string): value is JwtSecret {
+  return value.length >= MIN_JWT_SECRET_LENGTH;
+}
+
+export function toPassword(value: string): Password {
+  if (!isPassword(value)) {
+    throw new UserInputError(
+      `The password must have ${String(MIN_PASSWORD_LENGTH)} to ${String(MAX_PASSWORD_LENGTH)} characters.`,
+    );
+  }
+  return value;
+}
+
+export function toJwtSecret(value: string): JwtSecret {
+  if (!isJwtSecret(value)) {
+    throw new Error(`JWT_SECRET must have at least ${String(MIN_JWT_SECRET_LENGTH)} characters.`);
   }
   return value;
 }
