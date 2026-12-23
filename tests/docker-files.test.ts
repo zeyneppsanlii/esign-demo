@@ -82,3 +82,11 @@ describe('Docker image rules', () => {
     );
   });
 });
+
+describe('runtime image dependencies', () => {
+  it('leaves the Prisma command line and its tools out', () => {
+    expect(readFileSync('Dockerfile', 'utf8')).toContain(
+      'npm ci --omit=dev --omit=optional --omit=peer --ignore-scripts',
+    );
+  });
+});

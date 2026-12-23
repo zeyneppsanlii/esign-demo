@@ -7,6 +7,10 @@ export type Passphrase = Brand<string, 'Passphrase'>;
 export type PrivateKeyPem = Brand<string, 'PrivateKeyPem'>;
 export type CertificatePem = Brand<string, 'CertificatePem'>;
 export type PdfBytes = Brand<Buffer, 'PdfBytes'>;
+export type Email = Brand<string, 'Email'>;
+export type UserId = Brand<string, 'UserId'>;
+export type VerificationId = Brand<string, 'VerificationId'>;
+export type Sha256Hex = Brand<string, 'Sha256Hex'>;
 
 export type SignatureValue = Uint8Array;
 export type TimestampToken = Uint8Array;

@@ -1,5 +1,7 @@
 dist/
 coverage/
+src/generated/
+prisma/migrations/
 package-lock.json
 CLAUDE.md
 docs/

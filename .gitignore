@@ -2,6 +2,7 @@ node_modules/
 dist/
 dss-validator/target/
 coverage/
+src/generated/
 .DS_Store
 
 # Secrets: private keys and certificates are never committed

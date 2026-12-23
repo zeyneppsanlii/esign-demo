@@ -1,12 +1,25 @@
 import {
   CERTIFICATE_PEM_HEADER,
+  EMAIL_PATTERN,
+  MAX_EMAIL_LENGTH,
   MAX_PDF_BYTES,
   PDF_HEADER,
   PDF_TOO_LARGE_MESSAGE,
   PRIVATE_KEY_PEM_HEADER,
+  SHA256_HEX_PATTERN,
+  UUID_PATTERN,
 } from './shared.constants.ts';
 import { UserInputError } from './shared.errors.ts';
-import type { CertificatePem, Passphrase, PdfBytes, PrivateKeyPem } from './shared.types.ts';
+import type {
+  CertificatePem,
+  Email,
+  Passphrase,
+  PdfBytes,
+  PrivateKeyPem,
+  Sha256Hex,
+  UserId,
+  VerificationId,
+} from './shared.types.ts';
 
 function hasPdfHeader(value: Buffer): value is PdfBytes {
   return value.subarray(0, PDF_HEADER.length).equals(PDF_HEADER);
@@ -51,6 +64,51 @@ export function toPdfBytes(value: Buffer): PdfBytes {
   }
   if (!hasPdfHeader(value)) {
     throw new UserInputError('The input is not a PDF (missing %PDF- header).');
+  }
+  return value;
+}
+
+function isEmail(value: string): value is Email {
+  return value.length <= MAX_EMAIL_LENGTH && EMAIL_PATTERN.test(value);
+}
+
+function isUserId(value: string): value is UserId {
+  return UUID_PATTERN.test(value);
+}
+
+function isVerificationId(value: string): value is VerificationId {
+  return UUID_PATTERN.test(value);
+}
+
+function isSha256Hex(value: string): value is Sha256Hex {
+  return SHA256_HEX_PATTERN.test(value);
+}
+
+export function toEmail(value: string): Email {
+  const email = value.trim().toLowerCase();
+  if (!isEmail(email)) {
+    throw new UserInputError('The e-mail address is not valid.');
+  }
+  return email;
+}
+
+export function toUserId(value: string): UserId {
+  if (!isUserId(value)) {
+    throw new UserInputError('The id is not valid.');
+  }
+  return value;
+}
+
+export function toVerificationId(value: string): VerificationId {
+  if (!isVerificationId(value)) {
+    throw new UserInputError('The id is not valid.');
+  }
+  return value;
+}
+
+export function toSha256Hex(value: string): Sha256Hex {
+  if (!isSha256Hex(value)) {
+    throw new Error('The text is not a SHA-256 digest.');
   }
   return value;
 }

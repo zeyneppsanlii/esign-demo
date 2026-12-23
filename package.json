@@ -8,9 +8,15 @@
     "node": ">=22.18"
   },
   "scripts": {
+    "prebuild": "prisma generate",
     "build": "tsc -p tsconfig.build.json",
+    "pretypecheck": "prisma generate",
     "typecheck": "tsc --noEmit",
+    "pretest": "prisma generate",
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --silent",
+    "pretest:db": "prisma generate",
+    "test:db": "node --env-file-if-exists=.env --experimental-vm-modules node_modules/jest/bin/jest.js --config jest.db.config.js --silent",
+    "prelint": "prisma generate",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "gen:cert": "node --env-file-if-exists=.env scripts/generate-test-cert.ts",
@@ -19,7 +25,8 @@
     "sign": "node --env-file-if-exists=.env src/cli/main.ts sign",
     "verify": "node --env-file-if-exists=.env src/cli/main.ts verify",
     "dev": "node --env-file-if-exists=.env src/api/server.ts",
-    "start": "node dist/api/server.js"
+    "start": "node dist/api/server.js",
+    "db:migrate": "prisma migrate dev"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
@@ -37,10 +44,13 @@
     "jest": "^30.5.2",
     "node-forge": "^1.4.4",
     "prettier": "^3.10.1",
+    "prisma": "7.10.1",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.74.0"
   },
   "dependencies": {
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
     "@signpdf/placeholder-pdf-lib": "^4.1.0",
     "@signpdf/signpdf": "^4.1.0",
     "@signpdf/utils": "^4.1.0",
@@ -52,5 +62,9 @@
     "pkijs": "^4.0.1",
     "swagger-ui-express": "^5.0.1"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "overrides": {
+    "effect": "3.22.6",
+    "mysql2": "3.27.0"
+  }
 }

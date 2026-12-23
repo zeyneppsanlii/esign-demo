@@ -266,9 +266,13 @@ Commit messages follow [Conventional Commits](https://www.conventionalcommits.or
 
 Releases are tagged `vMAJOR.MINOR.PATCH` on `main`. A `hotfix/*` branch starts from `main`, is merged back into `main`, and is then carried into `staging` and `development`. There is no staging server and nothing is deployed yet; the branches are not protected on GitHub. A local `pre-commit` hook (`husky`) refuses commits made directly on `main` or `staging`; it can be skipped on purpose with `git commit --no-verify` and does not replace server side protection.
 
-## npm audit (2026-12-02)
+## Database (v2.0.0, in progress)
 
-- `npm audit --omit=dev` (what runs in the CLI): **0 vulnerabilities**.
+PostgreSQL and Redis run with `docker compose up -d --wait` (set `POSTGRES_PASSWORD` and `REDIS_PASSWORD` in `.env` first). `npm run db:migrate` applies the Prisma schema; `npm run test:db` runs the repository tests against a separate `esign_test` database. `npm test` needs no database. The uploaded PDF is never stored, and every record query is filtered by its owner.
+
+## npm audit (2026-12-23)
+
+- `npm audit --omit=dev` (what runs in the CLI): **0 vulnerabilities**. Prisma 7.10.1 pulls in older `effect` and `mysql2` versions with high severity advisories (GHSA-7589-6fvf-x4pw, GHSA-f763-mv98-7rv9); `overrides` in `package.json` raise them to fixed versions. npm's own fix is Prisma 8, a new major version.
 - `npm audit` (including development tools): **18 moderate**, all in one chain under `jest` (`glob`, `minimatch` and the Jest packages that use them): GHSA-3g3m-2fjr-6pw4, GHSA-qxr8-q827-836c, GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4. They affect the test runner only, nothing that ships or runs when signing. npm's suggested fix downgrades Jest to 30.4.2, so it was not applied.
 - An earlier option, `@signpdf/placeholder-plain`, was replaced by `@signpdf/placeholder-pdf-lib` because it pulled in `pdfkit` and `crypto-js` with 4 critical advisories and no fix.
 

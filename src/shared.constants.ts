@@ -24,3 +24,7 @@ export const LIST_SEPARATOR = ', ';
 export const LINE_BREAK = '\n';
 export const USER_INPUT_ERROR_NAME = 'UserInputError';
 export const PDF_TOO_LARGE_MESSAGE = `The PDF is too large (limit: ${String(MAX_PDF_BYTES / MEBIBYTE)} MiB).`;
+export const MAX_EMAIL_LENGTH = 254;
+export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+export const SHA256_HEX_PATTERN = /^[0-9a-f]{64}$/;

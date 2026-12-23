@@ -15,5 +15,5 @@
     "rewriteRelativeImportExtensions": true,
     "types": ["node", "jest"]
   },
-  "include": ["src", "scripts", "tests"]
+  "include": ["src", "scripts", "tests", "prisma.config.ts"]
 }
