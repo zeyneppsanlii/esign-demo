@@ -10,6 +10,7 @@ This project is NOT a legally valid qualified electronic signature. Under Turkis
 - The verify-only Express API (upload size limit and validation) exists since v1.0.0.
 - Ask me before adding any new feature.
 - Added for v1.1.0: `dss-validator/`, a small Java command line program that validates our signed PDFs with EU DSS, as an independent check. It validates only (no signing, no HTTP), works offline (no EU trusted lists, no online revocation), and does not change or call the Node.js code.
+- `panel/` is a separate package (React, Vite, Vitest) with its own `package.json`; the coding standards below apply to it too. Read `panel/DESIGN.md` before any interface work.
 - Added for v2.0.0 (approved 2026-12-23): PostgreSQL 17 with Prisma, BullMQ with Redis, e-mail and password login with `argon2id` and short-lived JWT, verification jobs, audit log, a React panel in `panel/`, Docker Compose. The uploaded PDF is never stored, only its SHA-256, size and report. Every record query is filtered by its owner. OAuth, MFA, passkeys, payments and Kubernetes stay out of scope. The existing `POST /verify` keeps working.
 
 ## Tech
@@ -71,6 +72,7 @@ This project is NOT a legally valid qualified electronic signature. Under Turkis
 ## Commands
 Run Node commands with Node 24 (`source ~/.nvm/nvm.sh && nvm use`). Run everything from the project root.
 - Node: `npm test`, `npm run test:db` (needs `docker compose up -d --wait`), `npm run db:migrate`, `npm run lint`, `npm run typecheck`, `npm run build`, `npm run gen:cert`, `npm run gen:sample`, `npm run sign -- --in <pdf> --out <pdf> --key <pem> --cert <pem> [--tsa-url <url> --tsa-ca <pem>]`, `npm run verify -- --in <pdf> [--tsa-ca <pem>]`, `npm run dev` (API).
+- Panel (`panel/`, install with `npm install` there first): `npm run dev` (port 5173, sends `/api` to the API on 3000), `npm test`, `npm run typecheck`, `npm run build`. Lint and format run from the project root.
 - Java (`dss-validator/`): tests `cd dss-validator && JAVA_HOME=$(/usr/libexec/java_home -v 21) mvn test` (needs `samples/` and `certs/` made by the Node steps); validate `dss-validator/run.sh --in <pdf> --trust-cert <pem> [--tsa-ca <pem>]`.
 - Docker (verify API only; needs Docker Desktop running): `docker build -t esign-demo .`, then `docker run --rm -p 127.0.0.1:3000:3000 --read-only --cap-drop ALL --security-opt no-new-privileges esign-demo`. The rules of the image are pinned by `tests/docker-files.test.ts` (part of `npm test`).
 - Java dependency audit: see "Java dependency audit" in the README.

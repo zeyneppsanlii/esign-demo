@@ -38,6 +38,16 @@ const inlineStrings = {
   message: 'Name fixed strings in a *.constants.ts file.',
 };
 
+const panelStrings = {
+  selector: `${inlineStrings.selector}:not(JSXAttribute > Literal)`,
+  message: inlineStrings.message,
+};
+
+const jsxText = {
+  selector: 'JSXText[value=/\\S/]',
+  message: 'Name visible text in a *.constants.ts file.',
+};
+
 const MODULES = ['signing', 'timestamp', 'verification'];
 
 const moduleImports = (current) =>
@@ -52,10 +62,10 @@ const tryStatement = {
 };
 
 export default defineConfig(
-  globalIgnores(['dist/', 'coverage/', 'src/generated/']),
+  globalIgnores(['dist/', 'coverage/', 'src/generated/', 'panel/dist/']),
   js.configs.recommended,
   {
-    files: ['**/*.ts'],
+    files: ['**/*.ts', '**/*.tsx'],
     extends: [tseslint.configs.strictTypeChecked],
     languageOptions: {
       parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
@@ -71,6 +81,24 @@ export default defineConfig(
         ...topLevelValues,
         tryStatement,
         inlineStrings,
+      ],
+      '@typescript-eslint/consistent-type-assertions': ['error', { assertionStyle: 'never' }],
+      'no-magic-numbers': [
+        'error',
+        { ignore: [0, 1], ignoreArrayIndexes: true, enforceConst: true, detectObjects: true },
+      ],
+    },
+  },
+  {
+    files: ['panel/src/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...typeDeclarations,
+        ...topLevelValues,
+        tryStatement,
+        panelStrings,
+        jsxText,
       ],
       '@typescript-eslint/consistent-type-assertions': ['error', { assertionStyle: 'never' }],
       'no-magic-numbers': [

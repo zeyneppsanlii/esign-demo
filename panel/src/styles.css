@@ -1,0 +1,48 @@
+:root {
+  --paper: #ffffff;
+  --ink: #14181f;
+  --ink-soft: #545c69;
+  --rule: #c5cad3;
+  --accent: #1d3a6e;
+  --pass: #1e6b3a;
+  --fail: #a32020;
+  --caution: #8a5a00;
+  --radius: 4px;
+  color-scheme: light;
+  font-family: 'IBM Plex Sans', system-ui, sans-serif;
+  line-height: 1.6;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 500;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.masthead,
+.page {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 1rem 1.5rem;
+}
+
+.masthead {
+  border-bottom: 1px solid var(--rule);
+}
+
+.notice {
+  border-top: 1px solid var(--rule);
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+}
